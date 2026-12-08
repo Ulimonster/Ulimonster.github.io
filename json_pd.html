@@ -161,8 +161,8 @@
                                 </select>
                             </div>
                             <div class="col-md-4 mb-3">
-                                <label class="form-label">Sesiones (50 min)</label>
-                                <input type="number" id="sesiones" class="form-control input-watch" value="6" min="1">
+                                <label class="form-label">Semanas</label>
+                                <input type="number" id="semanas" class="form-control input-watch" value="6" min="1">
                             </div>
                         </div>
                     </div>
@@ -484,7 +484,7 @@
                 "enfasis_tecnologia": !document.getElementById('enfasis_tecnologia').disabled ? document.getElementById('enfasis_tecnologia').value : "",
                 "contenidos_seleccionados": arrContenidos,
                 "metodologia": metodologia,
-                "sesiones": parseInt(document.getElementById('sesiones').value) || 0,
+                "semanas": parseInt(document.getElementById('semanas').value) || 0,
                 "ejes_articuladores": getCheckedValues('.chk-ejes'),
                 "ods": getCheckedValues('.chk-ods', true),
                 "codiseno": {
@@ -635,7 +635,7 @@
         }
 
         safeSetVal('metodologia', data.metodologia);
-        safeSetVal('sesiones', data.sesiones);
+        safeSetVal('semanas', data.semanas);
 
         setCheckboxes('.chk-ejes', data.ejes_articuladores);
         setCheckboxes('.chk-ods', data.ods);
