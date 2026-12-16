@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Política de seguridad estricta: bloquea cualquier conexión externa -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:;">
+  <title>Parser Seguro de Nómina CFDI 4.0 / FONE (100% Local)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --blue: #3b82f6;
+      --blue-hover: #2563eb;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+    .container { max-width: 1300px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border); }
+    h1 { margin: 0; font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
+    .badge-sec { background: rgba(16, 185, 129, 0.15); color: var(--accent); border: 1px solid var(--accent); padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+    
+    .dropzone {
+      border: 2px dashed var(--text-muted);
+      border-radius: 12px;
+      padding: 35px 20px;
+      text-align: center;
+      background: var(--surface);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 20px;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: rgba(16, 185, 129, 0.08); }
+    .dropzone p { margin: 5px 0; color: var(--text-muted); }
+    .dropzone strong { color: var(--text); font-size: 1.05rem; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      background: var(--surface); padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid var(--border);
+    }
+    .control-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    select, button {
+      padding: 9px 14px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-alt); color: var(--text); font-size: 0.9rem; cursor: pointer; font-weight: 500;
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #052e16; font-weight: 700; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.secondary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    button.secondary:hover { background: var(--blue-hover); }
+    button.danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+    button.danger:hover { background: rgba(239, 68, 68, 0.15); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat-card { background: var(--surface); padding: 14px; border-radius: 10px; border: 1px solid var(--border); }
+    .stat-card span { display: block; font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; }
+    .stat-card strong { font-size: 1.25rem; color: var(--text); }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 16px; border-radius: 8px; }
+    .tab.active { background: var(--surface-alt); color: var(--text); border-color: var(--accent); }
+
+    .table-wrap { overflow-x: auto; background: var(--surface); border-radius: 10px; border: 1px solid var(--border); max-height: 500px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; text-align: left; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: #0f172a; position: sticky; top: 0; color: var(--text-muted); font-weight: 600; z-index: 1; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--accent); color: #052e16;
+      padding: 12px 18px; border-radius: 8px; font-weight: 700; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Parser de Nómina CFDI 4.0 / FONE</h1>
+      <small style="color: var(--text-muted);">Procesamiento local en RAM • Sin almacenamiento persistente • Sin conexión a servidores</small>
+    </div>
+    <span class="badge-sec">🔒 CSP Zero-Network Activo</span>
+  </header>
+
+  <div class="dropzone" id="dropzone">
+    <strong>Arrastra aquí tus archivos XML de nómina o haz clic para seleccionarlos</strong>
+    <p>Soporta carga masiva simultánea • Ignora duplicados por UUID automáticamente</p>
+    <input type="file" id="fileInput" accept=".xml,text/xml" multiple hidden>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label for="privacyMode" style="font-size: 0.85rem; color: var(--text-muted);">Privacidad al exportar:</label>
+      <select id="privacyMode">
+        <option value="masked">Enmascarado (Oculta CURP, RFC, NSS y CLABE)</option>
+        <option value="full">Completo (Datos íntegros)</option>
+        <option value="anonymous">Anónimo (Sin datos personales ni plaza)</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <button class="primary" id="btnCopyTSV" disabled>📋 Copiar para Google Sheets (TSV)</button>
+      <button class="secondary" id="btnDownloadCSV" disabled>⬇️ Descargar CSV (Pestaña Actual)</button>
+      <button class="danger" id="btnClear" disabled>🗑️ Limpiar RAM</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card"><span>Recibos Únicos</span><strong id="statCount">0</strong></div>
+    <div class="stat-card"><span>Total Percepciones</span><strong id="statPercep">$0.00</strong></div>
+    <div class="stat-card"><span>Total Deducciones</span><strong id="statDeduc">$0.00</strong></div>
+    <div class="stat-card"><span>Neto Pagado</span><strong id="statNeto">$0.00</strong></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="resumen">1. Resumen por Recibo (1 fila = 1 CFDI)</button>
+    <button class="tab" data-tab="detalle">2. Desglose de Conceptos (Percepciones y Deducciones)</button>
+  </div>
+
+  <div class="table-wrap">
+    <table id="dataTable">
+      <thead><tr id="tableHead"></tr></thead>
+      <tbody id="tableBody">
+        <tr><td style="text-align:center; padding: 30px; color: var(--text-muted);">Carga uno o más archivos XML para visualizar los datos extraídos.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // Almacenamiento exclusivamente en memoria volátil
+  const state = {
+    recibos: new Map(), // Key: UUID -> Object
+    activeTab: 'resumen'
+  };
+
+  const $ = id => document.getElementById(id);
+  const dropzone = $('dropzone');
+  const fileInput = $('fileInput');
+  const privacySelect = $('privacyMode');
+
+  // Eventos Drag & Drop
+  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener('change', e => {
+    handleFiles(e.target.files);
+    fileInput.value = '';
+  });
+
+  privacySelect.addEventListener('change', render);
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.activeTab = btn.dataset.tab;
+      render();
+    });
+  });
+
+  $('btnClear').addEventListener('click', () => {
+    state.recibos.clear();
+    render();
+    showToast('Memoria limpiada correctamente');
+  });
+
+  $('btnCopyTSV').addEventListener('click', async () => {
+    const { headers, rows } = buildExportData();
+    const tsv = [headers, ...rows].map(r => r.map(sanitizeCell).join('\t')).join('\n');
+    await navigator.clipboard.writeText(tsv);
+    showToast('Copiado al portapapeles. Pega en Google Sheets con Ctrl+V');
+  });
+
+  $('btnDownloadCSV').addEventListener('click', () => {
+    const { headers, rows } = buildExportData();
+    const csvContent = '\uFEFF' + [headers, ...rows]
+      .map(r => r.map(v => `"${String(sanitizeCell(v)).replace(/"/g, '""')}"`).join(','))
+      .join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Nomina_FONE_${state.activeTab}_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  async function handleFiles(fileList) {
+    let added = 0, skipped = 0, errors = 0;
+    for (const file of fileList) {
+      if (!file.name.toLowerCase().endsWith('.xml')) continue;
+      try {
+        const text = await file.text();
+        const parsed = parseCFDINomina(text, file.name);
+        if (!parsed) { errors++; continue; }
+        if (state.recibos.has(parsed.uuid)) {
+          skipped++;
+        } else {
+          state.recibos.set(parsed.uuid, parsed);
+          added++;
+        }
+      } catch (err) {
+        console.error(err);
+        errors++;
+      }
+    }
+    render();
+    showToast(`Procesados: ${added} nuevos | ${skipped} duplicados omitidos${errors ? ` | ${errors} errores` : ''}`);
+  }
+
+  function parseCFDINomina(xmlString, fileName) {
+    const doc = new DOMParser().parseFromString(xmlString, 'text/xml');
+    if (doc.querySelector('parsererror')) return null;
+
+    const getByLocal = (parent, localName) => parent.getElementsByTagNameNS('*', localName);
+    const comp = getByLocal(doc, 'Comprobante')[0];
+    const emisor = getByLocal(doc, 'Emisor')[0];
+    const receptor = getByLocal(doc, 'Receptor')[0];
+    const nomina = getByLocal(doc, 'Nomina')[0];
+    const nomReceptor = getByLocal(doc, 'Receptor')[1]; // nomina12:Receptor
+    const timbre = getByLocal(doc, 'TimbreFiscalDigital')[0];
+
+    if (!comp || !nomina || !timbre) return null;
+
+    // Extraer metadatos del comentario NOMINAFONE dentro de Complemento
+    let nominaFone = '', clavePlaza = '', numComprobante = '';
+    const complemento = getByLocal(doc, 'Complemento')[0];
+    if (complemento) {
+      for (const node of complemento.childNodes) {
+        if (node.nodeType === Node.COMMENT_NODE && node.nodeValue.includes('NOMINAFONE:')) {
+          const raw = node.nodeValue.trim();
+          const mFone = raw.match(/NOMINAFONE:([^\s]+)/);
+          const mPlaza = raw.match(/ClavePlaza:(.+?)\s+NumComprobante:/);
+          const mComp = raw.match(/NumComprobante:([^\s]+)/);
+          if (mFone) nominaFone = mFone[1].trim();
+          if (mPlaza) clavePlaza = mPlaza[1].replace(/\s+/g, ' ').trim();
+          if (mComp) numComprobante = mComp[1].trim();
+        }
+      }
+    }
+
+    const conceptos = [];
+    for (const p of getByLocal(doc, 'Percepcion')) {
+      const grav = parseFloat(p.getAttribute('ImporteGravado') || '0');
+      const exen = parseFloat(p.getAttribute('ImporteExento') || '0');
+      conceptos.push({
+        categoria: 'PERCEPCION',
+        tipoSAT: p.getAttribute('TipoPercepcion') || '',
+        clave: p.getAttribute('Clave') || '',
+        concepto: p.getAttribute('Concepto') || '',
+        gravado: grav,
+        exento: exen,
+        total: +(grav + exen).toFixed(2)
+      });
+    }
+
+    for (const d of getByLocal(doc, 'Deduccion')) {
+      const imp = parseFloat(d.getAttribute('Importe') || '0');
+      conceptos.push({
+        categoria: 'DEDUCCION',
+        tipoSAT: d.getAttribute('TipoDeduccion') || '',
+        clave: d.getAttribute('Clave') || '',
+        concepto: d.getAttribute('Concepto') || '',
+        gravado: 0,
+        exento: 0,
+        total: +imp.toFixed(2)
+      });
+    }
+
+    return {
+      uuid: (timbre.getAttribute('UUID') || '').toUpperCase(),
+      folio: `${comp.getAttribute('Serie') || ''}${comp.getAttribute('Folio') || ''}`,
+      numComprobante,
+      nominaFone,
+      clavePlaza,
+      tipoNomina: nomina.getAttribute('TipoNomina') || '',
+      fechaPago: nomina.getAttribute('FechaPago') || '',
+      fechaInicio: nomina.getAttribute('FechaInicialPago') || '',
+      fechaFin: nomina.getAttribute('FechaFinalPago') || '',
+      diasPagados: parseFloat(nomina.getAttribute('NumDiasPagados') || '0'),
+      emisorNombre: emisor?.getAttribute('Nombre') || '',
+      receptorNombre: receptor?.getAttribute('Nombre') || '',
+      rfc: receptor?.getAttribute('Rfc') || '',
+      curp: nomReceptor?.getAttribute('Curp') || '',
+      nss: nomReceptor?.getAttribute('NumSeguridadSocial') || '',
+      numEmpleado: nomReceptor?.getAttribute('NumEmpleado') || '',
+      cuentaBancaria: nomReceptor?.getAttribute('CuentaBancaria') || '',
+      totalPercepciones: parseFloat(nomina.getAttribute('TotalPercepciones') || '0'),
+      totalDeducciones: parseFloat(nomina.getAttribute('TotalDeducciones') || '0'),
+      netoPagado: parseFloat(comp.getAttribute('Total') || '0'),
+      conceptos
+    };
+  }
+
+  function applyPrivacy(recibo, mode) {
+    if (mode === 'full') return recibo;
+    if (mode === 'anonymous') {
+      return {
+        ...recibo,
+        receptorNombre: 'EMPLEADO_ANONIMO',
+        rfc: '***',
+        curp: '***',
+        nss: '***',
+        numEmpleado: '***',
+        cuentaBancaria: '***',
+        clavePlaza: '***'
+      };
+    }
+    // mode === 'masked'
+    const maskStr = (str, start, end) => {
+      if (!str || str.length <= start + end) return '***';
+      return str.slice(0, start) + '*'.repeat(str.length - start - end) + str.slice(-end);
+    };
+    return {
+      ...recibo,
+      rfc: maskStr(recibo.rfc, 4, 3),
+      curp: maskStr(recibo.curp, 4, 2),
+      nss: maskStr(recibo.nss, 2, 2),
+      cuentaBancaria: maskStr(recibo.cuentaBancaria, 0, 4)
+    };
+  }
+
+  function buildExportData() {
+    const mode = privacySelect.value;
+    const list = Array.from(state.recibos.values())
+      .sort((a, b) => a.fechaPago.localeCompare(b.fechaPago))
+      .map(r => applyPrivacy(r, mode));
+
+    if (state.activeTab === 'resumen') {
+      const headers = [
+        'UUID', 'Folio', 'NumComprobante', 'Quincena_FONE', 'TipoNomina',
+        'FechaPago', 'PeriodoInicio', 'PeriodoFin', 'DiasPagados',
+        'ClavePlaza', 'Nombre', 'RFC', 'CURP', 'NSS', 'NumEmpleado', 'CuentaBancaria',
+        'TotalPercepciones', 'TotalDeducciones', 'NetoPagado'
+      ];
+      const rows = list.map(r => [
+        r.uuid, r.folio, r.numComprobante, r.nominaFone, r.tipoNomina,
+        r.fechaPago, r.fechaInicio, r.fechaFin, r.diasPagados,
+        r.clavePlaza, r.receptorNombre, r.rfc, r.curp, r.nss, r.numEmpleado, r.cuentaBancaria,
+        r.totalPercepciones.toFixed(2), r.totalDeducciones.toFixed(2), r.netoPagado.toFixed(2)
+      ]);
+      return { headers, rows };
+    } else {
+      const headers = [
+        'UUID', 'FechaPago', 'Quincena_FONE', 'TipoNomina', 'ClavePlaza',
+        'Nombre', 'Categoria', 'TipoSAT', 'ClaveInterna', 'Concepto',
+        'ImporteGravado', 'ImporteExento', 'ImporteTotal'
+      ];
+      const rows = [];
+      for (const r of list) {
+        for (const c of r.conceptos) {
+          rows.push([
+            r.uuid, r.fechaPago, r.nominaFone, r.tipoNomina, r.clavePlaza,
+            r.receptorNombre, c.categoria, c.tipoSAT, c.clave, c.concepto,
+            c.gravado.toFixed(2), c.exento.toFixed(2), c.total.toFixed(2)
+          ]);
+        }
+      }
+      return { headers, rows };
+    }
+  }
+
+  // Protección contra CSV / Formula Injection en Google Sheets
+  function sanitizeCell(val) {
+    const s = String(val ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) return `'${s}`;
+    return s;
+  }
+
+  function render() {
+    const count = state.recibos.size;
+    $('btnCopyTSV').disabled = count === 0;
+    $('btnDownloadCSV').disabled = count === 0;
+    $('btnClear').disabled = count === 0;
+
+    let sumPer = 0, sumDed = 0, sumNet = 0;
+    for (const r of state.recibos.values()) {
+      sumPer += r.totalPercepciones;
+      sumDed += r.totalDeducciones;
+      sumNet += r.netoPagado;
+    }
+    const fmt = n => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+    $('statCount').textContent = count;
+    $('statPercep').textContent = fmt(sumPer);
+    $('statDeduc').textContent = fmt(sumDed);
+    $('statNeto').textContent = fmt(sumNet);
+
+    const { headers, rows } = buildExportData();
+    $('tableHead').innerHTML = headers.map(h => `<th>${h}</th>`).join('');
+
+    if (rows.length === 0) {
+      $('tableBody').innerHTML = `<tr><td colspan="${headers.length}" style="text-align:center; padding: 30px; color: var(--text-muted);">Carga uno o más archivos XML para visualizar los datos extraídos.</td></tr>`;
+      return;
+    }
+
+    $('tableBody').innerHTML = rows.map(row => {
+      return `<tr>${row.map((cell, idx) => {
+        const isNum = headers[idx].startsWith('Total') || headers[idx].startsWith('Neto') || headers[idx].startsWith('Importe') || headers[idx] === 'DiasPagados';
+        return `<td class="${isNum ? 'num' : ''}">${escapeHTML(cell)}</td>`;
+      }).join('')}</tr>`;
+    }).join('');
+  }
+
+  function escapeHTML(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.style.display = 'none', 3200);
+  }
+})();
+</script>
+</body>
+</html>
