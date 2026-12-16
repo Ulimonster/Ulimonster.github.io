@@ -22,15 +22,15 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
-    .container { max-width: 1300px; margin: 0 auto; }
+    .container { max-width: 1380px; margin: 0 auto; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border); }
     h1 { margin: 0; font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
     .badge-sec { background: rgba(16, 185, 129, 0.15); color: var(--accent); border: 1px solid var(--accent); padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
-    
+
     .dropzone {
       border: 2px dashed var(--text-muted);
       border-radius: 12px;
-      padding: 35px 20px;
+      padding: 30px 20px;
       text-align: center;
       background: var(--surface);
       cursor: pointer;
@@ -38,8 +38,9 @@
       margin-bottom: 20px;
     }
     .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: rgba(16, 185, 129, 0.08); }
-    .dropzone p { margin: 5px 0; color: var(--text-muted); }
+    .dropzone p { margin: 6px 0 12px; color: var(--text-muted); font-size: 0.9rem; }
     .dropzone strong { color: var(--text); font-size: 1.05rem; }
+    .upload-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
 
     .controls {
       display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
@@ -50,12 +51,13 @@
       padding: 9px 14px; border-radius: 7px; border: 1px solid var(--border);
       background: var(--surface-alt); color: var(--text); font-size: 0.9rem; cursor: pointer; font-weight: 500;
     }
+    button:hover:not(:disabled) { filter: brightness(1.1); }
     button.primary { background: var(--accent); border-color: var(--accent); color: #052e16; font-weight: 700; }
-    button.primary:hover { background: var(--accent-hover); }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
     button.secondary { background: var(--blue); border-color: var(--blue); color: #fff; }
-    button.secondary:hover { background: var(--blue-hover); }
+    button.secondary:hover:not(:disabled) { background: var(--blue-hover); }
     button.danger { background: transparent; border-color: var(--danger); color: var(--danger); }
-    button.danger:hover { background: rgba(239, 68, 68, 0.15); }
+    button.danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.15); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
@@ -63,19 +65,20 @@
     .stat-card span { display: block; font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; }
     .stat-card strong { font-size: 1.25rem; color: var(--text); }
 
-    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     .tab { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 16px; border-radius: 8px; }
     .tab.active { background: var(--surface-alt); color: var(--text); border-color: var(--accent); }
 
-    .table-wrap { overflow-x: auto; background: var(--surface); border-radius: 10px; border: 1px solid var(--border); max-height: 500px; }
+    .table-wrap { overflow-x: auto; background: var(--surface); border-radius: 10px; border: 1px solid var(--border); max-height: 520px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.84rem; text-align: left; }
     th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
     th { background: #0f172a; position: sticky; top: 0; color: var(--text-muted); font-weight: 600; z-index: 1; }
     tr:hover td { background: rgba(255,255,255,0.03); }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .center { text-align: center; }
     .toast {
       position: fixed; bottom: 20px; right: 20px; background: var(--accent); color: #052e16;
-      padding: 12px 18px; border-radius: 8px; font-weight: 700; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      padding: 12px 18px; border-radius: 8px; font-weight: 700; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.4); z-index: 50;
     }
   </style>
 </head>
@@ -90,9 +93,14 @@
   </header>
 
   <div class="dropzone" id="dropzone">
-    <strong>Arrastra aquí tus archivos XML de nómina o haz clic para seleccionarlos</strong>
-    <p>Soporta carga masiva simultánea • Ignora duplicados por UUID automáticamente</p>
+    <strong>Arrastra aquí tus archivos XML o carpetas de nómina</strong>
+    <p>Detecta automáticamente Año y Quincena • Ignora duplicados por UUID</p>
+    <div class="upload-actions">
+      <button type="button" id="btnSelectFiles">📄 Seleccionar Archivos XML</button>
+      <button type="button" id="btnSelectFolder">📁 Seleccionar Carpeta Completa</button>
+    </div>
     <input type="file" id="fileInput" accept=".xml,text/xml" multiple hidden>
+    <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
   </div>
 
   <div class="controls">
@@ -147,10 +155,14 @@
   const $ = id => document.getElementById(id);
   const dropzone = $('dropzone');
   const fileInput = $('fileInput');
+  const folderInput = $('folderInput');
   const privacySelect = $('privacyMode');
 
-  // Eventos Drag & Drop
+  // Eventos de selección y Drag & Drop
+  $('btnSelectFiles').addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+  $('btnSelectFolder').addEventListener('click', e => { e.stopPropagation(); folderInput.click(); });
   dropzone.addEventListener('click', () => fileInput.click());
+
   dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
   dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
   dropzone.addEventListener('drop', e => {
@@ -158,9 +170,14 @@
     dropzone.classList.remove('dragover');
     handleFiles(e.dataTransfer.files);
   });
+
   fileInput.addEventListener('change', e => {
     handleFiles(e.target.files);
     fileInput.value = '';
+  });
+  folderInput.addEventListener('change', e => {
+    handleFiles(e.target.files);
+    folderInput.value = '';
   });
 
   privacySelect.addEventListener('change', render);
@@ -207,7 +224,7 @@
       if (!file.name.toLowerCase().endsWith('.xml')) continue;
       try {
         const text = await file.text();
-        const parsed = parseCFDINomina(text, file.name);
+        const parsed = parseCFDINomina(text);
         if (!parsed) { errors++; continue; }
         if (state.recibos.has(parsed.uuid)) {
           skipped++;
@@ -224,7 +241,7 @@
     showToast(`Procesados: ${added} nuevos | ${skipped} duplicados omitidos${errors ? ` | ${errors} errores` : ''}`);
   }
 
-  function parseCFDINomina(xmlString, fileName) {
+  function parseCFDINomina(xmlString) {
     const doc = new DOMParser().parseFromString(xmlString, 'text/xml');
     if (doc.querySelector('parsererror')) return null;
 
@@ -253,6 +270,25 @@
           if (mComp) numComprobante = mComp[1].trim();
         }
       }
+    }
+
+    const fechaPago = nomina.getAttribute('FechaPago') || '';
+    const fechaInicio = nomina.getAttribute('FechaInicialPago') || '';
+    const fechaFin = nomina.getAttribute('FechaFinalPago') || '';
+
+    // Extraer Año y Quincena desde NOMINAFONE (ej. 31202623O1 -> Anio: 2026, Quincena: 23)
+    let anio = '', quincena = '';
+    const matchPeriodo = nominaFone.match(/^\d{2}(\d{4})(\d{2})/);
+    if (matchPeriodo) {
+      anio = matchPeriodo[1];
+      quincena = matchPeriodo[2];
+    } else if (fechaInicio.length >= 10) {
+      // Respaldo calculado por fecha de inicio de pago si no hay comentario NOMINAFONE
+      anio = fechaInicio.slice(0, 4);
+      const mes = parseInt(fechaInicio.slice(5, 7), 10);
+      const dia = parseInt(fechaInicio.slice(8, 10), 10);
+      const qNum = (mes - 1) * 2 + (dia <= 15 ? 1 : 2);
+      quincena = String(qNum).padStart(2, '0');
     }
 
     const conceptos = [];
@@ -285,14 +321,16 @@
 
     return {
       uuid: (timbre.getAttribute('UUID') || '').toUpperCase(),
+      anio,
+      quincena,
       folio: `${comp.getAttribute('Serie') || ''}${comp.getAttribute('Folio') || ''}`,
       numComprobante,
       nominaFone,
       clavePlaza,
       tipoNomina: nomina.getAttribute('TipoNomina') || '',
-      fechaPago: nomina.getAttribute('FechaPago') || '',
-      fechaInicio: nomina.getAttribute('FechaInicialPago') || '',
-      fechaFin: nomina.getAttribute('FechaFinalPago') || '',
+      fechaPago,
+      fechaInicio,
+      fechaFin,
       diasPagados: parseFloat(nomina.getAttribute('NumDiasPagados') || '0'),
       emisorNombre: emisor?.getAttribute('Nombre') || '',
       receptorNombre: receptor?.getAttribute('Nombre') || '',
@@ -322,7 +360,6 @@
         clavePlaza: '***'
       };
     }
-    // mode === 'masked'
     const maskStr = (str, start, end) => {
       if (!str || str.length <= start + end) return '***';
       return str.slice(0, start) + '*'.repeat(str.length - start - end) + str.slice(-end);
@@ -339,35 +376,41 @@
   function buildExportData() {
     const mode = privacySelect.value;
     const list = Array.from(state.recibos.values())
-      .sort((a, b) => a.fechaPago.localeCompare(b.fechaPago))
+      .sort((a, b) =>
+        a.anio.localeCompare(b.anio) ||
+        a.quincena.localeCompare(b.quincena) ||
+        a.fechaPago.localeCompare(b.fechaPago) ||
+        a.clavePlaza.localeCompare(b.clavePlaza)
+      )
       .map(r => applyPrivacy(r, mode));
 
     if (state.activeTab === 'resumen') {
       const headers = [
-        'UUID', 'Folio', 'NumComprobante', 'Quincena_FONE', 'TipoNomina',
-        'FechaPago', 'PeriodoInicio', 'PeriodoFin', 'DiasPagados',
-        'ClavePlaza', 'Nombre', 'RFC', 'CURP', 'NSS', 'NumEmpleado', 'CuentaBancaria',
-        'TotalPercepciones', 'TotalDeducciones', 'NetoPagado'
+        'Anio', 'Quincena', 'TipoNomina', 'Codigo_FONE', 'FechaPago',
+        'PeriodoInicio', 'PeriodoFin', 'DiasPagados', 'ClavePlaza',
+        'NumComprobante', 'Folio', 'UUID', 'Nombre', 'RFC', 'CURP', 'NSS',
+        'NumEmpleado', 'CuentaBancaria', 'TotalPercepciones', 'TotalDeducciones', 'NetoPagado'
       ];
       const rows = list.map(r => [
-        r.uuid, r.folio, r.numComprobante, r.nominaFone, r.tipoNomina,
-        r.fechaPago, r.fechaInicio, r.fechaFin, r.diasPagados,
-        r.clavePlaza, r.receptorNombre, r.rfc, r.curp, r.nss, r.numEmpleado, r.cuentaBancaria,
-        r.totalPercepciones.toFixed(2), r.totalDeducciones.toFixed(2), r.netoPagado.toFixed(2)
+        r.anio, r.quincena, r.tipoNomina, r.nominaFone, r.fechaPago,
+        r.fechaInicio, r.fechaFin, r.diasPagados, r.clavePlaza,
+        r.numComprobante, r.folio, r.uuid, r.receptorNombre, r.rfc, r.curp, r.nss,
+        r.numEmpleado, r.cuentaBancaria, r.totalPercepciones.toFixed(2),
+        r.totalDeducciones.toFixed(2), r.netoPagado.toFixed(2)
       ]);
       return { headers, rows };
     } else {
       const headers = [
-        'UUID', 'FechaPago', 'Quincena_FONE', 'TipoNomina', 'ClavePlaza',
-        'Nombre', 'Categoria', 'TipoSAT', 'ClaveInterna', 'Concepto',
+        'Anio', 'Quincena', 'TipoNomina', 'Codigo_FONE', 'FechaPago', 'ClavePlaza',
+        'UUID', 'Nombre', 'Categoria', 'TipoSAT', 'ClaveInterna', 'Concepto',
         'ImporteGravado', 'ImporteExento', 'ImporteTotal'
       ];
       const rows = [];
       for (const r of list) {
         for (const c of r.conceptos) {
           rows.push([
-            r.uuid, r.fechaPago, r.nominaFone, r.tipoNomina, r.clavePlaza,
-            r.receptorNombre, c.categoria, c.tipoSAT, c.clave, c.concepto,
+            r.anio, r.quincena, r.tipoNomina, r.nominaFone, r.fechaPago, r.clavePlaza,
+            r.uuid, r.receptorNombre, c.categoria, c.tipoSAT, c.clave, c.concepto,
             c.gravado.toFixed(2), c.exento.toFixed(2), c.total.toFixed(2)
           ]);
         }
@@ -411,8 +454,10 @@
 
     $('tableBody').innerHTML = rows.map(row => {
       return `<tr>${row.map((cell, idx) => {
-        const isNum = headers[idx].startsWith('Total') || headers[idx].startsWith('Neto') || headers[idx].startsWith('Importe') || headers[idx] === 'DiasPagados';
-        return `<td class="${isNum ? 'num' : ''}">${escapeHTML(cell)}</td>`;
+        const col = headers[idx];
+        const isNum = col.startsWith('Total') || col.startsWith('Neto') || col.startsWith('Importe') || col === 'DiasPagados';
+        const isCenter = col === 'Anio' || col === 'Quincena' || col === 'TipoNomina';
+        return `<td class="${isNum ? 'num' : isCenter ? 'center' : ''}">${escapeHTML(cell)}</td>`;
       }).join('')}</tr>`;
     }).join('');
   }
