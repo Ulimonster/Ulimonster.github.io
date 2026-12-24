@@ -42,7 +42,7 @@
             </label>
             <input type="file" id="importFile" accept=".json" style="display: none;">
             <button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="offcanvas" data-bs-target="#jsonOffcanvas" aria-controls="jsonOffcanvas">
-                Ver Vista Previa JSON
+                Ver Vista Previa
             </button>
             <button type="button" class="btn btn-outline-primary btn-sm" onclick="copyJSON()">Copiar</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="downloadJSON()">Descargar</button>
@@ -294,12 +294,12 @@
             <div class="card-body">
                 <h6 class="border-bottom pb-1">Datos de Escuela</h6>
                 <div class="row mb-3">
-                    <div class="col-md-6 mb-2"><label class="form-label">Nombre</label><input type="text" id="esc_nombre" class="form-control input-watch" value="Escuela Secundaria Roosevelt Ercé Barrón Pech"></div>
+                    <div class="col-md-5 mb-2"><label class="form-label">Nombre</label><input type="text" id="esc_nombre" class="form-control input-watch" value="Escuela Secundaria Roosevelt Ercé Barrón Pech"></div>
                     <div class="col-md-2 mb-2"><label class="form-label">CCT</label><input type="text" id="esc_cct" class="form-control input-watch" value="31DES2016Y"></div>
                     <div class="col-md-2 mb-2"><label class="form-label">Municipio</label><input type="text" id="esc_municipio" class="form-control input-watch" value="Umán"></div>
                     <div class="col-md-2 mb-2"><label class="form-label">Estado</label><input type="text" id="esc_estado" class="form-control input-watch" value="Yucatán"></div>
-                    <div class="col-md-2 mb-2"><label class="form-label">Alumnos</label><input type="number" id="esc_alumnos" class="form-control input-watch" value="36" min="1"></div>
-                    <div class="col-md-10"><label class="form-label">Contexto Comunitario</label><textarea id="esc_contexto" class="form-control input-watch" rows="2">Comunidad semiurbana con acceso a dispositivos en casa pero sin conexión estable. Alumnado con interés en tecnología aplicada a la vida cotidiana. La escuela cuenta con computadoras y acceso a internet.</textarea></div>
+                    <div class="col-md-1 mb-2"><label class="form-label">Alumnos</label><input type="number" id="esc_alumnos" class="form-control input-watch" value="36" min="1"></div>
+                    <div class="col-md-12"><label class="form-label">Contexto Comunitario</label><textarea id="esc_contexto" class="form-control input-watch" rows="2">Comunidad semiurbana con acceso a dispositivos en casa pero sin conexión estable. Alumnado con interés en tecnología aplicada a la vida cotidiana. La escuela cuenta con computadoras y acceso a internet.</textarea></div>
                 </div>
 
                 <h6 class="border-bottom pb-1">Proyecto Central</h6>
@@ -347,10 +347,23 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const odsData = {
-        1: "Fin de la pobreza", 2: "Hambre cero", 3: "Salud y bienestar", 4: "Educación de calidad", 5: "Igualdad de género",
-        6: "Agua limpia", 7: "Energía asequible", 8: "Trabajo decente", 9: "Industria e innovación", 10: "Reducción de desigualdades",
-        11: "Ciudades sostenibles", 12: "Producción responsable", 13: "Acción por el clima", 14: "Vida submarina",
-        15: "Ecosistemas terrestres", 16: "Paz y justicia", 17: "Alianzas"
+        1: "Fin de la pobreza", 
+        2: "Hambre cero", 
+        3: "Salud y bienestar", 
+        4: "Educación de calidad", 
+        5: "Igualdad de género",
+        6: "Agua limpia y saneamiento", 
+        7: "Energía asequible y no contaminante", 
+        8: "Trabajo decente y crecimiento económico", 
+        9: "Industria, innovación e infraestructura", 
+        10: "Reducción de desigualdades",
+        11: "Ciudades y comunidades sostenibles", 
+        12: "Producción y consumo responsables", 
+        13: "Acción por el clima", 
+        14: "Vida submarina",
+        15: "Vida de ecosistemas terrestres", 
+        16: "Paz, justicia e instituciones sólidas", 
+        17: "Alianzas para lograr los objetivos"
     };
 
     const instrumentosList = [
@@ -375,6 +388,14 @@
         "Tecnología": "De lo Humano y lo Comunitario",
         "Educación Socioemocional / Tutoría": "De lo Humano y lo Comunitario",
         "Educación Física": "De lo Humano y lo Comunitario"
+    };
+
+    // Disciplinas exclusivas de un solo grado en Fase 6
+    const mapaDisciplinaGrado = {
+        "Geografía": "1er grado",
+        "Biología": "1er grado",
+        "Física": "2do grado",
+        "Química": "3er grado"
     };
 
     const mapaEjesTextoANumero = {
@@ -404,7 +425,7 @@
     function initUI() {
         // Generar Checkboxes ODS
         const odsContainer = document.getElementById('ods_container');
-        const defaultOds = [3, 4, 5, 7, 11, 12];
+        const defaultOds = [4, 9, 12];
         for (let i = 1; i <= 17; i++) {
             let checked = defaultOds.includes(i) ? 'checked' : '';
             odsContainer.innerHTML += `
@@ -439,6 +460,7 @@
         // Listeners específicos
         document.getElementById('disciplina').addEventListener('change', () => {
             syncCampoFormativo();
+            syncGradoPorDisciplina();
             toggleEnfasis();
             generateJSON();
         });
@@ -470,6 +492,7 @@
 
         // Configuración inicial
         syncCampoFormativo();
+        syncGradoPorDisciplina();
         syncTaxonomias('primaria');
         toggleEnfasis();
         toggleCodiseno();
@@ -493,9 +516,27 @@
                 }
             } else {
                 chk.checked = (chk.value === campoAsignado);
-                chk.disabled = true; // Bloquea selección manual fuera de UDI
+                chk.disabled = true;
             }
         });
+    }
+
+    // Asigna y bloquea el grado exclusivo cuando la disciplina corresponde a un solo grado
+    function syncGradoPorDisciplina() {
+        const disc = document.getElementById('disciplina').value;
+        const selectGrado = document.getElementById('grado');
+        const gradoExclusivo = mapaDisciplinaGrado[disc];
+
+        if (gradoExclusivo) {
+            selectGrado.value = gradoExclusivo;
+            Array.from(selectGrado.options).forEach(opt => {
+                opt.disabled = (opt.value !== gradoExclusivo);
+            });
+        } else {
+            Array.from(selectGrado.options).forEach(opt => {
+                opt.disabled = false;
+            });
+        }
     }
 
     // Exclusión mutua entre lente primaria y lente secundaria
@@ -503,7 +544,6 @@
         const selPrim = document.getElementById('taxonomia_primaria');
         const selSec = document.getElementById('taxonomia_secundaria');
 
-        // Si por alguna razón coinciden (salvo "omitir"), ajusta el otro a "omitir"
         if (selPrim.value === selSec.value && selPrim.value !== 'omitir') {
             if (origen === 'primaria') {
                 selSec.value = 'omitir';
@@ -512,12 +552,10 @@
             }
         }
 
-        // Deshabilitar en secundaria la opción activa en primaria (excepto "omitir")
         Array.from(selSec.options).forEach(opt => {
             opt.disabled = (opt.value !== 'omitir' && opt.value === selPrim.value);
         });
 
-        // Deshabilitar en primaria la opción activa en secundaria (excepto "omitir")
         Array.from(selPrim.options).forEach(opt => {
             opt.disabled = (opt.value !== 'omitir' && opt.value === selSec.value);
         });
@@ -717,6 +755,7 @@
 
         safeSetVal('grado', data.grado);
         safeSetVal('disciplina', data.disciplina);
+        syncGradoPorDisciplina();
         safeSetVal('metodologia', data.metodologia);
 
         // Respeta selección múltiple solo si el JSON importado es UDI
