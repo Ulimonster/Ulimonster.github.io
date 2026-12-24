@@ -9,319 +9,343 @@
     <style>
         body { background-color: #f8f9fa; padding-bottom: 50px; }
         .card-header { font-weight: bold; background-color: #e9ecef; }
-        .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-        .json-preview { background-color: #212529; color: #00ff00; border-radius: 5px; font-family: monospace; white-space: pre-wrap; font-size: 0.9em; height: 600px; overflow-y: auto; }
-        .ods-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
-        
+        .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+        .ods-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+        .json-preview { background-color: #212529; color: #00ff00; border-radius: 5px; font-family: monospace; white-space: pre-wrap; font-size: 0.88em; height: calc(100vh - 140px); overflow-y: auto; }
+        .offcanvas-json { width: 520px !important; max-width: 95vw; }
+        .top-toolbar { position: sticky; top: 0; z-index: 1020; background-color: #f8f9fa; padding: 12px 0; border-bottom: 1px solid #dee2e6; }
+
         /* Floating notification alert */
         #notificationBox {
             position: fixed;
             top: 20px;
             right: 20px;
-            z-index: 1050;
+            z-index: 1080;
             display: none;
-            min-width: 250px;
+            min-width: 260px;
         }
     </style>
 </head>
 <body>
 
-<div class="container mt-4">
-    <h2 class="mb-4 text-primary border-bottom pb-2">Generador de JSON - NEM SKILL</h2>
-
+<div class="container mt-3">
     <div id="notificationBox" class="alert alert-success shadow-sm" role="alert">
         <span id="notificationMessage">Mensaje</span>
     </div>
 
-    <div class="row">
-        <!-- Panel Izquierdo: Formulario -->
-        <div class="col-lg-7">
-            
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h4>Datos del Plano Didáctico</h4>
-                <div>
-                    <label for="importFile" class="btn btn-outline-secondary btn-sm m-0">
-                        Importar JSON
+    <!-- Barra superior fija con acciones -->
+    <div class="top-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <h3 class="m-0 text-primary">Generador de JSON - NEM SKILL</h3>
+        <div class="d-flex flex-wrap gap-2">
+            <label for="importFile" class="btn btn-outline-secondary btn-sm m-0">
+                Importar JSON
+            </label>
+            <input type="file" id="importFile" accept=".json" style="display: none;">
+            <button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="offcanvas" data-bs-target="#jsonOffcanvas" aria-controls="jsonOffcanvas">
+                Ver Vista Previa JSON
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="copyJSON()">Copiar</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="downloadJSON()">Descargar</button>
+        </div>
+    </div>
+
+    <!-- Formulario a ancho completo -->
+    <form id="nemForm">
+
+        <!-- Datos Generales -->
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header">Datos Generales</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Grado</label>
+                        <select id="grado" class="form-select input-watch">
+                            <option value="1er grado">1er grado</option>
+                            <option value="2do grado">2do grado</option>
+                            <option selected value="3er grado">3er grado</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Disciplina</label>
+                        <select id="disciplina" class="form-select input-watch">
+                            <option value="" disabled hidden>Seleccione disciplina...</option>
+                            <optgroup label="Lenguajes">
+                                <option value="Español">Español</option>
+                                <option value="Inglés">Inglés</option>
+                                <option value="Artes">Artes</option>
+                                <option value="Lengua Indígena como Lengua Materna">Lengua Indígena como Lengua Materna</option>
+                                <option value="Lengua Indígena como Segunda Lengua">Lengua Indígena como Segunda Lengua</option>
+                            </optgroup>
+                            <optgroup label="Saberes y Pensamiento Científico">
+                                <option value="Matemáticas">Matemáticas</option>
+                                <option value="Biología">Biología</option>
+                                <option value="Física">Física</option>
+                                <option value="Química">Química</option>
+                            </optgroup>
+                            <optgroup label="Ética, Naturaleza y Sociedades">
+                                <option value="Geografía">Geografía</option>
+                                <option value="Historia">Historia</option>
+                                <option value="Formación Cívica y Ética">Formación Cívica y Ética</option>
+                            </optgroup>
+                            <optgroup label="De lo Humano y lo Comunitario">
+                                <option value="Tecnología" selected>Tecnología</option>
+                                <option value="Educación Socioemocional / Tutoría">Educación Socioemocional / Tutoría</option>
+                                <option value="Educación Física">Educación Física</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3" id="div_enfasis">
+                        <label class="form-label">Énfasis Tecnológico <small class="text-muted">(Solo Tecnología)</small></label>
+                        <select id="enfasis_tecnologia" class="form-select input-watch">
+                            <option value="" disabled hidden>Seleccione énfasis...</option>
+                            <option value="Informática" selected>Informática</option>
+                            <option value="Ofimática">Ofimática</option>
+                            <option value="Circuitos eléctricos">Circuitos eléctricos</option>
+                            <option value="Robótica">Robótica</option>
+                            <option value="Tecnología y sociedad">Tecnología y sociedad</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-1">
+                    <label class="form-label">
+                        Campo Formativo
+                        <small id="campo_formativo_hint" class="text-muted">(Asignación automática por disciplina; selección múltiple habilitada solo en Unidades Didácticas Integradoras)</small>
                     </label>
-                    <input type="file" id="importFile" accept=".json" style="display: none;">
+                    <div class="checkbox-grid" id="campo_formativo_container">
+                        <div class="form-check"><input class="form-check-input input-watch chk-campo" type="checkbox" value="Lenguajes" id="cf1"><label class="form-check-label" for="cf1">Lenguajes</label></div>
+                        <div class="form-check"><input class="form-check-input input-watch chk-campo" type="checkbox" value="Saberes y Pensamiento Científico" id="cf2"><label class="form-check-label" for="cf2">Saberes y Pensamiento Científico</label></div>
+                        <div class="form-check"><input class="form-check-input input-watch chk-campo" type="checkbox" value="Ética, Naturaleza y Sociedades" id="cf3"><label class="form-check-label" for="cf3">Ética, Naturaleza y Sociedades</label></div>
+                        <div class="form-check"><input class="form-check-input input-watch chk-campo" type="checkbox" value="De lo Humano y lo Comunitario" id="cf4" checked><label class="form-check-label" for="cf4">De lo Humano y lo Comunitario</label></div>
+                    </div>
                 </div>
             </div>
+        </div>
 
-            <form id="nemForm">
-                
-                <!-- Datos Generales -->
-                <div class="card mb-3 shadow-sm">
-                    <div class="card-header">Datos Generales</div>
-                    <div class="card-body">
+        <!-- Contenidos, Metodología y Taxonomía -->
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header">Contenidos, Metodología y Taxonomía</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Contenidos Seleccionados <small class="text-muted">(Ej. 7, 8)</small></label>
+                        <input type="text" id="contenidos_seleccionados" class="form-control input-watch" value="7, 8" placeholder="Números separados por coma">
+                    </div>
+                    <div class="col-md-5 mb-3">
+                        <label class="form-label">Metodología</label>
+                        <select id="metodologia" class="form-select input-watch">
+                            <option value="Proyectos Comunitarios">Aprendizaje Basado en Proyectos Comunitarios</option>
+                            <option value="Indagación STEAM" selected>Aprendizaje Basado en Indagación con enfoque STEAM</option>
+                            <option value="ABP">Aprendizaje Basado en Problemas</option>
+                            <option value="Aprendizaje Servicio">Aprendizaje Servicio</option>
+                            <option value="Aprendizaje Cooperativo">Aprendizaje Cooperativo</option>
+                            <option value="Aprendizaje Situado">Aprendizaje Situado</option>
+                            <option value="Estudio de Casos">Estudio de Casos</option>
+                            <option value="Aprendizaje Basado en el Juego">Aprendizaje Basado en el Juego</option>
+                            <option value="Talleres Críticos y Centros de Interés">Talleres Críticos y Centros de Interés</option>
+                            <option value="Unidades Didácticas Integradoras">Unidades Didácticas Integradoras</option>
+                            <option value="Otra">Otra</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">Semanas</label>
+                        <input type="number" id="semanas" class="form-control input-watch" value="4" min="1" step="1">
+                    </div>
+                </div>
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Grado</label>
-                                <select id="grado" class="form-select input-watch">
-                                    <option value="1er grado">1er grado</option>
-                                    <option value="2do grado">2do grado</option>
-                                    <option selected value="3er grado">3er grado</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Disciplina</label>
-                                <select id="disciplina" class="form-select input-watch">
-                                    <option value="" disabled hidden>Seleccione disciplina...</option>
-                                    <optgroup label="Lenguajes">
-                                        <option value="Español">Español</option>
-                                        <option value="Inglés">Inglés</option>
-                                        <option value="Artes">Artes</option>
-                                        <option value="Lengua Indígena como Lengua Materna">Lengua Indígena como Lengua Materna</option>
-                                        <option value="Lengua Indígena como Segunda Lengua">Lengua Indígena como Segunda Lengua</option>
-                                    </optgroup>
-                                    <optgroup label="Saberes y Pensamiento Científico">
-                                        <option value="Matemáticas">Matemáticas</option>
-                                        <option value="Biología">Biología</option>
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label">Taxonomía — Lente Primaria</label>
+                        <select id="taxonomia_primaria" class="form-select input-watch">
+                            <option value="automatica" selected>Automática</option>
+                            <option value="Bloom Revisada">Bloom Revisada</option>
+                            <option value="Bloom Digital">Bloom Digital</option>
+                            <option value="SOLO">SOLO</option>
+                            <option value="Tobón">Tobón</option>
+                            <option value="Marzano">Marzano</option>
+                            <option value="Fink">Fink</option>
+                            <option value="Webb DoK">Webb DoK</option>
+                            <option value="Simpson">Simpson</option>
+                            <option value="omitir">Omitir</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label">Taxonomía — Lente Secundaria</label>
+                        <select id="taxonomia_secundaria" class="form-select input-watch">
+                            <option value="automatica">Automática</option>
+                            <option value="Bloom Revisada">Bloom Revisada</option>
+                            <option value="Bloom Digital">Bloom Digital</option>
+                            <option value="SOLO">SOLO</option>
+                            <option value="Tobón">Tobón</option>
+                            <option value="Marzano">Marzano</option>
+                            <option value="Fink">Fink</option>
+                            <option value="Webb DoK">Webb DoK</option>
+                            <option value="Simpson">Simpson</option>
+                            <option value="omitir" selected>Omitir</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ejes y ODS -->
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header">Ejes Articuladores y ODS</div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <label class="form-label">Ejes Articuladores</label>
+                    <div class="checkbox-grid">
+                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="1" id="eje1" checked><label class="form-check-label" for="eje1"><span class="badge bg-secondary me-1">1</span>Inclusión</label></div>
+                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="2" id="eje2" checked><label class="form-check-label" for="eje2"><span class="badge bg-secondary me-1">2</span>Pensamiento Crítico</label></div>
+                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="3" id="eje3" checked><label class="form-check-label" for="eje3"><span class="badge bg-secondary me-1">3</span>Interculturalidad Crítica</label></div>
+                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="4" id="eje4" checked><label class="form-check-label" for="eje4"><span class="badge bg-secondary me-1">4</span>Igualdad de Género</label></div>
+                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="5" id="eje5" checked><label class="form-check-label" for="eje5"><span class="badge bg-secondary me-1">5</span>Vida Saludable</label></div>
+                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="6" id="eje6" checked><label class="form-check-label" for="eje6"><span class="badge bg-secondary me-1">6</span>Apropiación (Lectura/Escritura)</label></div>
+                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="7" id="eje7" checked><label class="form-check-label" for="eje7"><span class="badge bg-secondary me-1">7</span>Artes y Experiencias Estéticas</label></div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="form-label">Objetivos de Desarrollo Sostenible (ODS)</label>
+                    <div class="ods-grid" id="ods_container">
+                        <!-- ODS checkboxes injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Codiseño, BAP y Evaluación -->
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header">Codiseño, BAP y Evaluación</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input input-watch" type="checkbox" id="codiseno_tiene" checked>
+                            <label class="form-check-label fw-bold" for="codiseno_tiene">Incluir Codiseño</label>
+                        </div>
+                        <div id="div_codiseno_desc">
+                            <label class="form-label">Descripción del Codiseño</label>
+                            <textarea id="codiseno_descripcion" class="form-control input-watch" rows="3">Recuperación de saberes mayas.</textarea>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input input-watch" type="checkbox" id="bap_tiene">
+                            <label class="form-check-label fw-bold" for="bap_tiene">Presenta BAP (Barreras de Aprendizaje)</label>
+                        </div>
+                        <div id="div_bap_details" style="display: none;">
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label">Tipo de BAP</label>
+                                    <select id="bap_tipo" class="form-select input-watch">
+                                        <option value="">Seleccione...</option>
+                                        <option value="Actitudinal">Actitudinal</option>
+                                        <option value="Pedagógica">Pedagógica</option>
+                                        <option value="Organizativa">Organizativa</option>
+                                        <option value="Contextual">Contextual</option>
                                         <option value="Física">Física</option>
-                                        <option value="Química">Química</option>
-                                    </optgroup>
-                                    <optgroup label="Ética, Naturaleza y Sociedades">
-                                        <option value="Geografía">Geografía</option>
-                                        <option value="Historia">Historia</option>
-                                        <option value="Formación Cívica y Ética">Formación Cívica y Ética</option>
-                                    </optgroup>
-                                    <optgroup label="De lo Humano y lo Comunitario">
-                                        <option value="Tecnología" selected>Tecnología</option>
-                                        <option value="Educación Socioemocional / Tutoría">Educación Socioemocional / Tutoría</option>
-                                        <option value="Educación Física">Educación Física</option>
-                                    </optgroup>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Campo Formativo <small class="text-muted">(Se asigna automáticamente según la disciplina; selección múltiple para UDI)</small></label>
-                            <div class="checkbox-grid" id="campo_formativo_container">
-                                <div class="form-check"><input class="form-check-input input-watch chk-campo" type="checkbox" value="Lenguajes" id="cf1"><label class="form-check-label" for="cf1">Lenguajes</label></div>
-                                <div class="form-check"><input class="form-check-input input-watch chk-campo" type="checkbox" value="Saberes y Pensamiento Científico" id="cf2"><label class="form-check-label" for="cf2">Saberes y Pensamiento Científico</label></div>
-                                <div class="form-check"><input class="form-check-input input-watch chk-campo" type="checkbox" value="Ética, Naturaleza y Sociedades" id="cf3"><label class="form-check-label" for="cf3">Ética, Naturaleza y Sociedades</label></div>
-                                <div class="form-check"><input class="form-check-input input-watch chk-campo" type="checkbox" value="De lo Humano y lo Comunitario" id="cf4" checked><label class="form-check-label" for="cf4">De lo Humano y lo Comunitario</label></div>
-                            </div>
-                        </div>
-
-                        <div class="mb-3" id="div_enfasis">
-                            <label class="form-label">Énfasis Tecnológico <small class="text-muted">(Solo para Tecnología)</small></label>
-                            <select id="enfasis_tecnologia" class="form-select input-watch">
-                                <option value="" disabled hidden>Seleccione énfasis...</option>
-                                <option value="Informática" selected>Informática</option>
-                                <option value="Ofimática">Ofimática</option>
-                                <option value="Circuitos eléctricos">Circuitos eléctricos</option>
-                                <option value="Robótica">Robótica</option>
-                                <option value="Tecnología y sociedad">Tecnología y sociedad</option>
-                                <option value="Otro">Otro</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Contenidos, Metodología y Taxonomía -->
-                <div class="card mb-3 shadow-sm">
-                    <div class="card-header">Contenidos, Metodología y Taxonomía</div>
-                    <div class="card-body">
-                        <div class="mb-3">
-                            <label class="form-label">Contenidos Seleccionados <small class="text-muted">(Ej. 7, 8)</small></label>
-                            <input type="text" id="contenidos_seleccionados" class="form-control input-watch" value="7, 8" placeholder="Ingresa números separados por coma">
-                        </div>
-                        <div class="row">
-                            <div class="col-md-8 mb-3">
-                                <label class="form-label">Metodología</label>
-                                <select id="metodologia" class="form-select input-watch">
-                                    <option value="Proyectos Comunitarios">Aprendizaje Basado en Proyectos Comunitarios</option>
-                                    <option value="Indagación STEAM" selected>Aprendizaje Basado en Indagación con enfoque STEAM</option>
-                                    <option value="ABP">Aprendizaje Basado en Problemas</option>
-                                    <option value="Aprendizaje Servicio">Aprendizaje Servicio</option>
-                                    <option value="Aprendizaje Cooperativo">Aprendizaje Cooperativo</option>
-                                    <option value="Aprendizaje Situado">Aprendizaje Situado</option>
-                                    <option value="Estudio de Casos">Estudio de Casos</option>
-                                    <option value="Aprendizaje Basado en el Juego">Aprendizaje Basado en el Juego</option>
-                                    <option value="Talleres Críticos y Centros de Interés">Talleres Críticos y Centros de Interés</option>
-                                    <option value="Unidades Didácticas Integradoras">Unidades Didácticas Integradoras</option>
-                                    <option value="Otra">Otra</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Semanas</label>
-                                <input type="number" id="semanas" class="form-control input-watch" value="4" min="1" step="1">
-                            </div>
-                        </div>
-                        <div class="mb-1">
-                            <label class="form-label">Taxonomía</label>
-                            <select id="taxonomia" class="form-select input-watch">
-                                <option value="automatica" selected>Automática</option>
-                                <option value="Bloom Revisada">Bloom Revisada</option>
-                                <option value="Bloom Digital">Bloom Digital</option>
-                                <option value="SOLO">SOLO</option>
-                                <option value="Tobón">Tobón</option>
-                                <option value="Marzano">Marzano</option>
-                                <option value="Fink">Fink</option>
-                                <option value="Webb DoK">Webb DoK</option>
-                                <option value="Simpson">Simpson</option>
-                                <option value="omitir">Omitir</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Ejes y ODS -->
-                <div class="card mb-3 shadow-sm">
-                    <div class="card-header">Ejes Articuladores y ODS</div>
-                    <div class="card-body">
-                        <div class="mb-4">
-                            <label class="form-label">Ejes Articuladores</label>
-                            <div class="checkbox-grid">
-                                <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="1" id="eje1" checked><label class="form-check-label" for="eje1"><span class="badge bg-secondary me-1">1</span>Inclusión</label></div>
-                                <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="2" id="eje2" checked><label class="form-check-label" for="eje2"><span class="badge bg-secondary me-1">2</span>Pensamiento Crítico</label></div>
-                                <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="3" id="eje3" checked><label class="form-check-label" for="eje3"><span class="badge bg-secondary me-1">3</span>Interculturalidad Crítica</label></div>
-                                <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="4" id="eje4" checked><label class="form-check-label" for="eje4"><span class="badge bg-secondary me-1">4</span>Igualdad de Género</label></div>
-                                <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="5" id="eje5" checked><label class="form-check-label" for="eje5"><span class="badge bg-secondary me-1">5</span>Vida Saludable</label></div>
-                                <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="6" id="eje6" checked><label class="form-check-label" for="eje6"><span class="badge bg-secondary me-1">6</span>Apropiación (Lectura/Escritura)</label></div>
-                                <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="7" id="eje7" checked><label class="form-check-label" for="eje7"><span class="badge bg-secondary me-1">7</span>Artes y Experiencias Estéticas</label></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="form-label">Objetivos de Desarrollo Sostenible (ODS)</label>
-                            <div class="ods-grid" id="ods_container">
-                                <!-- ODS checkboxes injected via JS -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Codiseño, BAP y Evaluación -->
-                <div class="card mb-3 shadow-sm">
-                    <div class="card-header">Codiseño, BAP y Evaluación</div>
-                    <div class="card-body">
-                        
-                        <div class="mb-3 border-bottom pb-3">
-                            <div class="form-check mb-2">
-                                <input class="form-check-input input-watch" type="checkbox" id="codiseno_tiene" checked>
-                                <label class="form-check-label fw-bold" for="codiseno_tiene">Incluir Codiseño</label>
-                            </div>
-                            <div id="div_codiseno_desc">
-                                <label class="form-label">Descripción del Codiseño</label>
-                                <textarea id="codiseno_descripcion" class="form-control input-watch" rows="2">Recuperación de saberes mayas.</textarea>
-                            </div>
-                        </div>
-
-                        <div class="mb-3 border-bottom pb-3">
-                            <div class="form-check mb-2">
-                                <input class="form-check-input input-watch" type="checkbox" id="bap_tiene">
-                                <label class="form-check-label fw-bold" for="bap_tiene">Presenta BAP (Barreras de Aprendizaje)</label>
-                            </div>
-                            <div id="div_bap_details" style="display: none;">
-                                <div class="row">
-                                    <div class="col-md-6 mb-2">
-                                        <label class="form-label">Tipo de BAP</label>
-                                        <select id="bap_tipo" class="form-select input-watch">
-                                            <option value="">Seleccione...</option>
-                                            <option value="Actitudinal">Actitudinal</option>
-                                            <option value="Pedagógica">Pedagógica</option>
-                                            <option value="Organizativa">Organizativa</option>
-                                            <option value="Contextual">Contextual</option>
-                                            <option value="Física">Física</option>
-                                            <option value="Comunicativa">Comunicativa</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6 mb-2">
-                                        <label class="form-label">Alumno(s)</label>
-                                        <input type="text" id="bap_alumno" class="form-control input-watch">
-                                    </div>
+                                        <option value="Comunicativa">Comunicativa</option>
+                                    </select>
                                 </div>
-                                <div class="mb-2">
-                                    <label class="form-label">Descripción</label>
-                                    <textarea id="bap_descripcion" class="form-control input-watch" rows="2"></textarea>
-                                </div>
-                                <div>
-                                    <label class="form-label">Apoyo Institucional</label>
-                                    <input type="text" id="bap_apoyo" class="form-control input-watch">
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label">Alumno(s)</label>
+                                    <input type="text" id="bap_alumno" class="form-control input-watch">
                                 </div>
                             </div>
-                        </div>
-
-                        <div>
-                            <label class="form-label mb-2">Instrumentos de Evaluación</label>
-                            <div class="table-responsive">
-                                <table class="table table-sm table-bordered text-center align-middle" style="font-size: 0.9em;">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th class="text-start">Instrumento</th>
-                                            <th>Autoevaluación</th>
-                                            <th>Coevaluación</th>
-                                            <th>Heteroevaluación</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="evaluacion_tbody">
-                                        <!-- Checkboxes inyectados vía JS -->
-                                    </tbody>
-                                </table>
+                            <div class="mb-2">
+                                <label class="form-label">Descripción</label>
+                                <textarea id="bap_descripcion" class="form-control input-watch" rows="2"></textarea>
+                            </div>
+                            <div>
+                                <label class="form-label">Apoyo Institucional</label>
+                                <input type="text" id="bap_apoyo" class="form-control input-watch">
                             </div>
                         </div>
-
                     </div>
                 </div>
 
-                <!-- Escuela y Proyecto -->
-                <div class="card mb-3 shadow-sm">
-                    <div class="card-header">Escuela y Proyecto</div>
-                    <div class="card-body">
-                        <h6 class="border-bottom pb-1">Datos de Escuela</h6>
-                        <div class="row mb-3">
-                            <div class="col-md-8 mb-2"><label class="form-label">Nombre</label><input type="text" id="esc_nombre" class="form-control input-watch" value="Escuela Secundaria Roosevelt Ercé Barrón Pech"></div>
-                            <div class="col-md-4 mb-2"><label class="form-label">CCT</label><input type="text" id="esc_cct" class="form-control input-watch" value="31DES2016Y"></div>
-                            <div class="col-md-5 mb-2"><label class="form-label">Municipio</label><input type="text" id="esc_municipio" class="form-control input-watch" value="Umán"></div>
-                            <div class="col-md-4 mb-2"><label class="form-label">Estado</label><input type="text" id="esc_estado" class="form-control input-watch" value="Yucatán"></div>
-                            <div class="col-md-3 mb-2"><label class="form-label">Alumnos</label><input type="number" id="esc_alumnos" class="form-control input-watch" value="36" min="1"></div>
-                            <div class="col-12"><label class="form-label">Contexto Comunitario</label><textarea id="esc_contexto" class="form-control input-watch" rows="2">Comunidad semiurbana con acceso a dispositivos en casa pero sin conexión estable. Alumnado con interés en tecnología aplicada a la vida cotidiana. La escuela cuenta con computadoras y acceso a internet.</textarea></div>
-                        </div>
-
-                        <h6 class="border-bottom pb-1">Proyecto Central</h6>
-                        <div class="mb-3">
-                            <label class="form-label">Nombre del Proyecto <small class="text-muted">(Opcional, máx. 45 caracteres; sugerencia: 3–6 palabras)</small></label>
-                            <input type="text" id="proy_nombre" class="form-control input-watch" maxlength="45" value="Calendario Maya Astronómico" placeholder="Ej. Calendario Maya Astronómico">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Idea Central</label>
-                            <textarea id="proy_idea" class="form-control input-watch" rows="2">Sistema de Calendario maya astronómico, con materiales reciclados. Recuperación de saberes mayas.</textarea>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Producto Esperado</label>
-                            <input type="text" id="proy_producto" class="form-control input-watch" value="Calendario astronómico.">
-                        </div>
-
-                        <div>
-                            <label class="form-label">Información Adicional (Opcional)</label>
-                            <textarea id="info_adicional" class="form-control input-watch" rows="2" placeholder="Si elegiste metodología 'Otra', escribe aquí: nombre, fases y fuente."></textarea>
-                        </div>
+                <div class="border-top pt-3">
+                    <label class="form-label mb-2 fw-bold">Instrumentos de Evaluación</label>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered text-center align-middle" style="font-size: 0.9em;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-start">Instrumento</th>
+                                    <th>Autoevaluación</th>
+                                    <th>Coevaluación</th>
+                                    <th>Heteroevaluación</th>
+                                </tr>
+                            </thead>
+                            <tbody id="evaluacion_tbody">
+                                <!-- Checkboxes inyectados vía JS -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
-
-            </form>
-        </div>
-
-        <!-- Panel Derecho: JSON Output -->
-        <div class="col-lg-5">
-            <div class="sticky-top" style="top: 20px;">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h4>Vista Previa JSON</h4>
-                    <div>
-                        <button class="btn btn-outline-primary btn-sm" onclick="copyJSON()">Copiar</button>
-                        <button class="btn btn-primary btn-sm" onclick="downloadJSON()">Descargar</button>
-                    </div>
-                </div>
-                <pre class="json-preview border p-3 shadow-sm" id="jsonOutput"></pre>
             </div>
         </div>
+
+        <!-- Escuela y Proyecto -->
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header">Escuela y Proyecto</div>
+            <div class="card-body">
+                <h6 class="border-bottom pb-1">Datos de Escuela</h6>
+                <div class="row mb-3">
+                    <div class="col-md-6 mb-2"><label class="form-label">Nombre</label><input type="text" id="esc_nombre" class="form-control input-watch" value="Escuela Secundaria Roosevelt Ercé Barrón Pech"></div>
+                    <div class="col-md-2 mb-2"><label class="form-label">CCT</label><input type="text" id="esc_cct" class="form-control input-watch" value="31DES2016Y"></div>
+                    <div class="col-md-2 mb-2"><label class="form-label">Municipio</label><input type="text" id="esc_municipio" class="form-control input-watch" value="Umán"></div>
+                    <div class="col-md-2 mb-2"><label class="form-label">Estado</label><input type="text" id="esc_estado" class="form-control input-watch" value="Yucatán"></div>
+                    <div class="col-md-2 mb-2"><label class="form-label">Alumnos</label><input type="number" id="esc_alumnos" class="form-control input-watch" value="36" min="1"></div>
+                    <div class="col-md-10"><label class="form-label">Contexto Comunitario</label><textarea id="esc_contexto" class="form-control input-watch" rows="2">Comunidad semiurbana con acceso a dispositivos en casa pero sin conexión estable. Alumnado con interés en tecnología aplicada a la vida cotidiana. La escuela cuenta con computadoras y acceso a internet.</textarea></div>
+                </div>
+
+                <h6 class="border-bottom pb-1">Proyecto Central</h6>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Nombre del Proyecto <small class="text-muted">(Opcional, máx. 45 caracteres; 3–6 palabras)</small></label>
+                        <input type="text" id="proy_nombre" class="form-control input-watch" maxlength="45" value="Calendario Maya Astronómico" placeholder="Ej. Calendario Maya Astronómico">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Producto Esperado</label>
+                        <input type="text" id="proy_producto" class="form-control input-watch" value="Calendario astronómico.">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Idea Central</label>
+                    <textarea id="proy_idea" class="form-control input-watch" rows="2">Sistema de Calendario maya astronómico, con materiales reciclados. Recuperación de saberes mayas.</textarea>
+                </div>
+
+                <div>
+                    <label class="form-label">Información Adicional (Opcional)</label>
+                    <textarea id="info_adicional" class="form-control input-watch" rows="2" placeholder="Si elegiste metodología 'Otra', escribe aquí: nombre, fases y fuente."></textarea>
+                </div>
+            </div>
+        </div>
+
+    </form>
+</div>
+
+<!-- Panel Desplegable (Offcanvas) para Vista Previa JSON -->
+<div class="offcanvas offcanvas-end offcanvas-json" tabindex="-1" id="jsonOffcanvas" aria-labelledby="jsonOffcanvasLabel">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title" id="jsonOffcanvasLabel">Vista Previa JSON</h5>
+        <div class="d-flex gap-2 ms-auto me-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="copyJSON()">Copiar</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="downloadJSON()">Descargar</button>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+    </div>
+    <div class="offcanvas-body">
+        <pre class="json-preview border p-3 m-0" id="jsonOutput"></pre>
     </div>
 </div>
 
+<!-- Bootstrap 5 JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    // Referencia de ODS
     const odsData = {
         1: "Fin de la pobreza", 2: "Hambre cero", 3: "Salud y bienestar", 4: "Educación de calidad", 5: "Igualdad de género",
         6: "Agua limpia", 7: "Energía asequible", 8: "Trabajo decente", 9: "Industria e innovación", 10: "Reducción de desigualdades",
@@ -329,14 +353,12 @@
         15: "Ecosistemas terrestres", 16: "Paz y justicia", 17: "Alianzas"
     };
 
-    // Instrumentos de evaluación permitidos
     const instrumentosList = [
         "Lista de cotejo", "Escala de apreciación", "Rúbrica analítica", 
         "Guía de observación", "Registro anecdótico", "Diario de clases", 
         "Cuaderno de clase", "Mapa conceptual", "Monografía", "Portafolio", "Examen"
     ];
 
-    // Mapeo oficial Disciplina -> Campo Formativo (Tecnología exclusivamente en De lo Humano y lo Comunitario)
     const mapaDisciplinaCampo = {
         "Español": "Lenguajes",
         "Inglés": "Lenguajes",
@@ -355,7 +377,6 @@
         "Educación Física": "De lo Humano y lo Comunitario"
     };
 
-    // Mapeo de compatibilidad para importar ejes antiguos en formato texto
     const mapaEjesTextoANumero = {
         "Inclusión": 1,
         "Pensamiento Crítico": 2,
@@ -366,7 +387,6 @@
         "Artes y Experiencias Estéticas": 7
     };
 
-    // Diccionario de abreviaturas para las metodologías
     const abreviaturasMetodologia = {
         "Proyectos Comunitarios": "ABPC",
         "Indagación STEAM": "STEAM",
@@ -381,7 +401,6 @@
         "Otra": "Otra"
     };
 
-    // Inicializar la Interfaz
     function initUI() {
         // Generar Checkboxes ODS
         const odsContainer = document.getElementById('ods_container');
@@ -417,12 +436,28 @@
         });
         evalTbody.innerHTML = evalHtml;
 
-        // Event Listeners Dinámicos
+        // Listeners específicos
         document.getElementById('disciplina').addEventListener('change', () => {
             syncCampoFormativo();
             toggleEnfasis();
             generateJSON();
         });
+
+        document.getElementById('metodologia').addEventListener('change', () => {
+            syncCampoFormativo();
+            generateJSON();
+        });
+
+        document.getElementById('taxonomia_primaria').addEventListener('change', () => {
+            syncTaxonomias('primaria');
+            generateJSON();
+        });
+
+        document.getElementById('taxonomia_secundaria').addEventListener('change', () => {
+            syncTaxonomias('secundaria');
+            generateJSON();
+        });
+
         document.getElementById('codiseno_tiene').addEventListener('change', toggleCodiseno);
         document.getElementById('bap_tiene').addEventListener('change', toggleBap);
         document.getElementById('importFile').addEventListener('change', handleImport);
@@ -435,6 +470,7 @@
 
         // Configuración inicial
         syncCampoFormativo();
+        syncTaxonomias('primaria');
         toggleEnfasis();
         toggleCodiseno();
         toggleBap();
@@ -442,14 +478,48 @@
         generateJSON();
     }
 
-    // Asigna automáticamente el Campo Formativo exclusivo de la disciplina elegida
-    function syncCampoFormativo() {
+    // Controla asignación automática y bloqueo de selección múltiple (solo permitido en UDI)
+    function syncCampoFormativo(preservarSeleccionUdi = false) {
         const disc = document.getElementById('disciplina').value;
+        const metodologia = document.getElementById('metodologia').value;
+        const esUdi = (metodologia === "Unidades Didácticas Integradoras");
         const campoAsignado = mapaDisciplinaCampo[disc];
-        if (!campoAsignado) return;
 
         document.querySelectorAll('.chk-campo').forEach(chk => {
-            chk.checked = (chk.value === campoAsignado);
+            if (esUdi) {
+                chk.disabled = false;
+                if (!preservarSeleccionUdi && chk.value === campoAsignado) {
+                    chk.checked = true;
+                }
+            } else {
+                chk.checked = (chk.value === campoAsignado);
+                chk.disabled = true; // Bloquea selección manual fuera de UDI
+            }
+        });
+    }
+
+    // Exclusión mutua entre lente primaria y lente secundaria
+    function syncTaxonomias(origen) {
+        const selPrim = document.getElementById('taxonomia_primaria');
+        const selSec = document.getElementById('taxonomia_secundaria');
+
+        // Si por alguna razón coinciden (salvo "omitir"), ajusta el otro a "omitir"
+        if (selPrim.value === selSec.value && selPrim.value !== 'omitir') {
+            if (origen === 'primaria') {
+                selSec.value = 'omitir';
+            } else {
+                selPrim.value = 'omitir';
+            }
+        }
+
+        // Deshabilitar en secundaria la opción activa en primaria (excepto "omitir")
+        Array.from(selSec.options).forEach(opt => {
+            opt.disabled = (opt.value !== 'omitir' && opt.value === selPrim.value);
+        });
+
+        // Deshabilitar en primaria la opción activa en secundaria (excepto "omitir")
+        Array.from(selPrim.options).forEach(opt => {
+            opt.disabled = (opt.value !== 'omitir' && opt.value === selSec.value);
         });
     }
 
@@ -479,13 +549,11 @@
         document.getElementById('div_bap_details').style.display = tiene ? 'block' : 'none';
     }
 
-    // Helper: Obtener valores de checkboxes
     function getCheckedValues(selector, isNumeric = false) {
         const nodes = document.querySelectorAll(selector + ':checked');
         return Array.from(nodes).map(n => isNumeric ? parseInt(n.value, 10) : n.value);
     }
 
-    // Helper: Notificaciones visuales
     function showNotification(message, type = 'success') {
         const box = document.getElementById('notificationBox');
         const msgSpan = document.getElementById('notificationMessage');
@@ -495,7 +563,6 @@
         setTimeout(() => box.style.display = 'none', 3500);
     }
 
-    // Helper: Limpiar acentos y caracteres no válidos en nombres de archivo
     function limpiarTextoArchivo(texto) {
         if (!texto) return "SinDisciplina";
         return texto
@@ -504,7 +571,6 @@
             .replace(/[^a-zA-Z0-9]/g, "");
     }
 
-    // Generador principal de JSON
     function generateJSON() {
         const strContenidos = document.getElementById('contenidos_seleccionados').value;
         const arrContenidos = strContenidos.split(',')
@@ -515,11 +581,8 @@
         const metodologia = document.getElementById('metodologia').value;
         const semanasVal = Math.max(1, parseInt(document.getElementById('semanas').value, 10) || 1);
 
-        // Validación especial para Unidades Didácticas Integradoras
         if (metodologia === "Unidades Didácticas Integradoras" && camposFormativos.length < 2) {
-            document.getElementById('notificationBox').className = `alert alert-warning shadow-sm`;
-            document.getElementById('notificationMessage').innerText = "Atención: 'Unidades Didácticas Integradoras' requiere al menos 2 campos formativos.";
-            document.getElementById('notificationBox').style.display = 'block';
+            showNotification("Atención: 'Unidades Didácticas Integradoras' requiere al menos 2 campos formativos.", "warning");
         }
 
         const finalObj = {
@@ -531,7 +594,10 @@
                 "contenidos_seleccionados": arrContenidos,
                 "metodologia": metodologia,
                 "semanas": semanasVal,
-                "taxonomia": document.getElementById('taxonomia').value,
+                "taxonomia": {
+                    "lente_primaria": document.getElementById('taxonomia_primaria').value,
+                    "lente_secundaria": document.getElementById('taxonomia_secundaria').value
+                },
                 "ejes_articuladores": getCheckedValues('.chk-ejes', true),
                 "ods": getCheckedValues('.chk-ods', true),
                 "codiseno": {
@@ -570,7 +636,6 @@
         document.getElementById('jsonOutput').textContent = JSON.stringify(finalObj, null, 2);
     }
 
-    // Funciones de Exportación
     function copyJSON() {
         const text = document.getElementById('jsonOutput').textContent;
         const textArea = document.createElement("textarea");
@@ -589,28 +654,16 @@
     function downloadJSON() {
         const text = document.getElementById('jsonOutput').textContent;
         
-        // 1. CCT
-        const rawCct = document.getElementById('esc_cct').value;
-        const cctLimpio = limpiarTextoArchivo(rawCct) || "SinCCT";
-
-        // 2. Disciplina
-        const rawDisciplina = document.getElementById('disciplina').value;
-        const disciplinaLimpia = limpiarTextoArchivo(rawDisciplina);
-
-        // 3. Grado
-        const rawGrado = document.getElementById('grado').value;
-        const gradoLimpio = limpiarTextoArchivo(rawGrado).toUpperCase();
-
-        // 4. Metodología abreviada
+        const cctLimpio = limpiarTextoArchivo(document.getElementById('esc_cct').value) || "SinCCT";
+        const disciplinaLimpia = limpiarTextoArchivo(document.getElementById('disciplina').value);
+        const gradoLimpio = limpiarTextoArchivo(document.getElementById('grado').value).toUpperCase();
         const rawMetodologia = document.getElementById('metodologia').value;
         const metAbreviada = abreviaturasMetodologia[rawMetodologia] || limpiarTextoArchivo(rawMetodologia);
 
-        // 5. Fecha y Hora (DD-MM-AAAA-HH-MM)
         const ahora = new Date();
         const pad = (num) => String(num).padStart(2, '0');
         const fechaFormateada = `${pad(ahora.getDate())}-${pad(ahora.getMonth() + 1)}-${ahora.getFullYear()}-${pad(ahora.getHours())}-${pad(ahora.getMinutes())}`;
 
-        // 6. Descarga
         const nombreArchivo = `${cctLimpio}-${disciplinaLimpia}-${gradoLimpio}-${metAbreviada}-${fechaFormateada}.json`;
 
         const blob = new Blob([text], { type: "application/json" });
@@ -626,7 +679,6 @@
         showNotification(`Descargado: ${nombreArchivo}`);
     }
 
-    // Funciones de Importación
     function handleImport(event) {
         const file = event.target.files[0];
         if (!file) return;
@@ -665,11 +717,14 @@
 
         safeSetVal('grado', data.grado);
         safeSetVal('disciplina', data.disciplina);
-        
-        if (data.campo_formativo && Array.isArray(data.campo_formativo)) {
+        safeSetVal('metodologia', data.metodologia);
+
+        // Respeta selección múltiple solo si el JSON importado es UDI
+        if (data.metodologia === "Unidades Didácticas Integradoras" && Array.isArray(data.campo_formativo)) {
             setCheckboxes('.chk-campo', data.campo_formativo);
+            syncCampoFormativo(true);
         } else {
-            syncCampoFormativo();
+            syncCampoFormativo(false);
         }
         
         toggleEnfasis();
@@ -679,11 +734,18 @@
             safeSetVal('contenidos_seleccionados', data.contenidos_seleccionados.join(', '));
         }
 
-        safeSetVal('metodologia', data.metodologia);
         safeSetVal('semanas', data.semanas !== undefined ? data.semanas : (data.sesiones || 4));
-        safeSetVal('taxonomia', data.taxonomia || 'automatica');
 
-        // Soporta tanto ejes numéricos [1..7] como texto de versiones previas
+        // Soporta taxonomía como objeto { lente_primaria, lente_secundaria } o string previo
+        if (data.taxonomia && typeof data.taxonomia === 'object') {
+            safeSetVal('taxonomia_primaria', data.taxonomia.lente_primaria || 'automatica');
+            safeSetVal('taxonomia_secundaria', data.taxonomia.lente_secundaria || 'omitir');
+        } else if (typeof data.taxonomia === 'string') {
+            safeSetVal('taxonomia_primaria', data.taxonomia);
+            safeSetVal('taxonomia_secundaria', 'omitir');
+        }
+        syncTaxonomias('primaria');
+
         if (data.ejes_articuladores && Array.isArray(data.ejes_articuladores)) {
             const ejesNormalizados = data.ejes_articuladores.map(e =>
                 typeof e === 'number' ? e : (mapaEjesTextoANumero[e] || parseInt(e, 10))
@@ -734,7 +796,6 @@
         generateJSON();
     }
 
-    // Iniciar
     window.onload = initUI;
 </script>
 </body>
