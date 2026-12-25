@@ -195,14 +195,8 @@
             <div class="card-body">
                 <div class="mb-4">
                     <label class="form-label">Ejes Articuladores</label>
-                    <div class="checkbox-grid">
-                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="1" id="eje1" ><label class="form-check-label" for="eje1"><span class="badge bg-secondary me-1">1</span>Inclusión</label></div>
-                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="2" id="eje2" checked><label class="form-check-label" for="eje2"><span class="badge bg-secondary me-1">2</span>Pensamiento Crítico</label></div>
-                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="3" id="eje3" ><label class="form-check-label" for="eje3"><span class="badge bg-secondary me-1">3</span>Interculturalidad Crítica</label></div>
-                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="4" id="eje4" ><label class="form-check-label" for="eje4"><span class="badge bg-secondary me-1">4</span>Igualdad de Género</label></div>
-                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="5" id="eje5" ><label class="form-check-label" for="eje5"><span class="badge bg-secondary me-1">5</span>Vida Saludable</label></div>
-                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="6" id="eje6" ><label class="form-check-label" for="eje6"><span class="badge bg-secondary me-1">6</span>Apropiación (Lectura/Escritura)</label></div>
-                        <div class="form-check"><input class="form-check-input input-watch chk-ejes" type="checkbox" value="7" id="eje7" checked><label class="form-check-label" for="eje7"><span class="badge bg-secondary me-1">7</span>Artes y Experiencias Estéticas</label></div>
+                    <div class="checkbox-grid" id="ejes_container">
+                        <!-- Ejes Articuladores checkboxes injected via JS -->
                     </div>
                 </div>
 
@@ -346,6 +340,16 @@
 <!-- Bootstrap 5 JS Bundle -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+    const ejesData = {
+        1: "Inclusión",
+        2: "Pensamiento Crítico",
+        3: "Interculturalidad Crítica",
+        4: "Igualdad de Género",
+        5: "Vida Saludable",
+        6: "Apropiación (Lectura/Escritura)",
+        7: "Artes y Experiencias Estéticas"
+    };
+
     const odsData = {
         1: "Fin de la pobreza", 
         2: "Hambre cero", 
@@ -423,11 +427,26 @@
     };
 
     function initUI() {
+        // Generar Checkboxes Ejes Articuladores
+        const ejesContainer = document.getElementById('ejes_container');
+        const defaultEjes = [2, 7];
+        for (let i = 1; i <= 7; i++) {
+            const checked = defaultEjes.includes(i) ? 'checked' : '';
+            ejesContainer.innerHTML += `
+                <div class="form-check">
+                    <input class="form-check-input input-watch chk-ejes" type="checkbox" value="${i}" id="eje${i}" ${checked}>
+                    <label class="form-check-label" for="eje${i}">
+                        <span class="badge bg-secondary me-1">${i}</span>${ejesData[i]}
+                    </label>
+                </div>
+            `;
+        }
+
         // Generar Checkboxes ODS
         const odsContainer = document.getElementById('ods_container');
         const defaultOds = [4, 9, 12];
         for (let i = 1; i <= 17; i++) {
-            let checked = defaultOds.includes(i) ? 'checked' : '';
+            const checked = defaultOds.includes(i) ? 'checked' : '';
             odsContainer.innerHTML += `
                 <div class="form-check">
                     <input class="form-check-input input-watch chk-ods" type="checkbox" value="${i}" id="ods${i}" ${checked}>
@@ -674,19 +693,38 @@
         document.getElementById('jsonOutput').textContent = JSON.stringify(finalObj, null, 2);
     }
 
-    function copyJSON() {
-        const text = document.getElementById('jsonOutput').textContent;
+    function fallbackCopy(text) {
+        // Inserta dentro del offcanvas activo si está abierto (evita bloqueo por FocusTrap de Bootstrap)
+        const container = document.querySelector('.offcanvas.show') || document.body;
         const textArea = document.createElement("textarea");
         textArea.value = text;
-        document.body.appendChild(textArea);
+        textArea.style.position = "fixed";
+        textArea.style.opacity = "0";
+        container.appendChild(textArea);
+        textArea.focus();
         textArea.select();
         try {
-            document.execCommand('copy');
-            showNotification("JSON copiado al portapapeles correctamente.");
+            const ok = document.execCommand('copy');
+            if (ok) {
+                showNotification("JSON copiado al portapapeles correctamente.");
+            } else {
+                showNotification("No se pudo copiar el texto.", "danger");
+            }
         } catch (err) {
             showNotification("Error al copiar el texto.", "danger");
         }
-        document.body.removeChild(textArea);
+        container.removeChild(textArea);
+    }
+
+    function copyJSON() {
+        const text = document.getElementById('jsonOutput').textContent;
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text)
+                .then(() => showNotification("JSON copiado al portapapeles correctamente."))
+                .catch(() => fallbackCopy(text));
+        } else {
+            fallbackCopy(text);
+        }
     }
 
     function downloadJSON() {
