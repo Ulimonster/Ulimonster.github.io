@@ -4,23 +4,36 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Generador de JSON - NEM SKILL</title>
-    <!-- Bootstrap 5 CSS -->
+    <!-- Bootstrap 5 CSS (Estilos base y componentes responsivos) -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
+        /* ==========================================================================
+           ESTILOS GENERALES Y LAYOUT
+           ========================================================================== */
         body { background-color: #f8f9fa; padding-bottom: 50px; }
         .card-header { font-weight: bold; background-color: #e9ecef; }
+
+        /* Rejillas responsivas para checkboxes (Campos, Ejes y ODS) */
         .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
         .ods-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
-        .json-preview { background-color: #212529; color: #00ff00; border-radius: 5px; font-family: monospace; white-space: pre-wrap; font-size: 0.88em; height: calc(100vh - 140px); overflow-y: auto; }
-        .offcanvas-json { width: 520px !important; max-width: 95vw; }
+
+        /* Barra de herramientas fija en la parte superior */
         .top-toolbar { position: sticky; top: 0; z-index: 1020; background-color: #f8f9fa; padding: 12px 0; border-bottom: 1px solid #dee2e6; }
 
-        /* Floating notification alert */
+        /* ==========================================================================
+           PANEL DESPLEGABLE (OFFCANVAS) Y VISTA PREVIA JSON
+           ========================================================================== */
+        .json-preview { background-color: #212529; color: #00ff00; border-radius: 5px; font-family: monospace; white-space: pre-wrap; font-size: 0.88em; height: calc(100vh - 140px); overflow-y: auto; }
+        .offcanvas-json { width: 520px !important; max-width: 95vw; }
+
+        /* ==========================================================================
+           NOTIFICACIÓN FLOTANTE (TOAST / ALERT)
+           ========================================================================== */
         #notificationBox {
             position: fixed;
             top: 20px;
             right: 20px;
-            z-index: 1080;
+            z-index: 1080; /* Por encima del Offcanvas (1045) */
             display: none;
             min-width: 260px;
         }
@@ -29,11 +42,17 @@
 <body>
 
 <div class="container mt-3">
+
+    <!-- ======================================================================
+         CONTENEDOR DE NOTIFICACIONES FLOTANTES
+         ====================================================================== -->
     <div id="notificationBox" class="alert alert-success shadow-sm" role="alert">
         <span id="notificationMessage">Mensaje</span>
     </div>
 
-    <!-- Barra superior fija con acciones -->
+    <!-- ======================================================================
+         BARRA SUPERIOR FIJA (ACCIONES GLOBALES: IMPORTAR, VER, COPIAR, DESCARGAR)
+         ====================================================================== -->
     <div class="top-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <h3 class="m-0 text-primary">Generador de JSON - NEM SKILL</h3>
         <div class="d-flex flex-wrap gap-2">
@@ -49,62 +68,27 @@
         </div>
     </div>
 
-    <!-- Formulario a ancho completo -->
+    <!-- ======================================================================
+         FORMULARIO PRINCIPAL (ESTRUCTURA FIJA — OPCIONES INYECTADAS VÍA JS)
+         ====================================================================== -->
     <form id="nemForm">
 
-        <!-- Datos Generales -->
+        <!-- SECCIÓN 1: DATOS GENERALES (Grado, Disciplina, Énfasis y Campo Formativo) -->
         <div class="card mb-3 shadow-sm">
             <div class="card-header">Datos Generales</div>
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Grado</label>
-                        <select id="grado" class="form-select input-watch">
-                            <option value="1er grado">1er grado</option>
-                            <option value="2do grado">2do grado</option>
-                            <option selected value="3er grado">3er grado</option>
-                        </select>
+                        <label class="form-label" for="grado">Grado</label>
+                        <select id="grado" class="form-select input-watch"><!-- Inyectado en renderGrados() --></select>
                     </div>
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Disciplina</label>
-                        <select id="disciplina" class="form-select input-watch">
-                            <option value="" disabled hidden>Seleccione disciplina...</option>
-                            <optgroup label="Lenguajes">
-                                <option value="Español">Español</option>
-                                <option value="Inglés">Inglés</option>
-                                <option value="Artes">Artes</option>
-                                <option value="Lengua Indígena como Lengua Materna">Lengua Indígena como Lengua Materna</option>
-                                <option value="Lengua Indígena como Segunda Lengua">Lengua Indígena como Segunda Lengua</option>
-                            </optgroup>
-                            <optgroup label="Saberes y Pensamiento Científico">
-                                <option value="Matemáticas">Matemáticas</option>
-                                <option value="Biología">Biología</option>
-                                <option value="Física">Física</option>
-                                <option value="Química">Química</option>
-                            </optgroup>
-                            <optgroup label="Ética, Naturaleza y Sociedades">
-                                <option value="Geografía">Geografía</option>
-                                <option value="Historia">Historia</option>
-                                <option value="Formación Cívica y Ética">Formación Cívica y Ética</option>
-                            </optgroup>
-                            <optgroup label="De lo Humano y lo Comunitario">
-                                <option value="Tecnología" selected>Tecnología</option>
-                                <option value="Educación Socioemocional / Tutoría">Educación Socioemocional / Tutoría</option>
-                                <option value="Educación Física">Educación Física</option>
-                            </optgroup>
-                        </select>
+                        <label class="form-label" for="disciplina">Disciplina</label>
+                        <select id="disciplina" class="form-select input-watch"><!-- Inyectado en renderDisciplinas() --></select>
                     </div>
                     <div class="col-md-4 mb-3" id="div_enfasis">
-                        <label class="form-label">Énfasis Tecnológico <small class="text-muted">(Solo Tecnología)</small></label>
-                        <select id="enfasis_tecnologia" class="form-select input-watch">
-                            <option value="" disabled hidden>Seleccione énfasis...</option>
-                            <option value="Informática" selected>Informática</option>
-                            <option value="Ofimática">Ofimática</option>
-                            <option value="Circuitos eléctricos">Circuitos eléctricos</option>
-                            <option value="Robótica">Robótica</option>
-                            <option value="Tecnología y sociedad">Tecnología y sociedad</option>
-                            <option value="Otro">Otro</option>
-                        </select>
+                        <label class="form-label" for="enfasis_tecnologia">Énfasis Tecnológico <small class="text-muted">(Solo Tecnología)</small></label>
+                        <select id="enfasis_tecnologia" class="form-select input-watch"><!-- Inyectado en renderEnfasis() --></select>
                     </div>
                 </div>
 
@@ -114,117 +98,82 @@
                         <small id="campo_formativo_hint" class="text-muted">(Asignación automática por disciplina; selección múltiple habilitada solo en Unidades Didácticas Integradoras)</small>
                     </label>
                     <div class="checkbox-grid" id="campo_formativo_container">
-                        <div class="form-check"><input class="form-check-input input-watch chk-campo" type="checkbox" value="Lenguajes" id="cf1"><label class="form-check-label" for="cf1">Lenguajes</label></div>
-                        <div class="form-check"><input class="form-check-input input-watch chk-campo" type="checkbox" value="Saberes y Pensamiento Científico" id="cf2"><label class="form-check-label" for="cf2">Saberes y Pensamiento Científico</label></div>
-                        <div class="form-check"><input class="form-check-input input-watch chk-campo" type="checkbox" value="Ética, Naturaleza y Sociedades" id="cf3"><label class="form-check-label" for="cf3">Ética, Naturaleza y Sociedades</label></div>
-                        <div class="form-check"><input class="form-check-input input-watch chk-campo" type="checkbox" value="De lo Humano y lo Comunitario" id="cf4" checked><label class="form-check-label" for="cf4">De lo Humano y lo Comunitario</label></div>
+                        <!-- Inyectado en renderCamposFormativos() -->
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Contenidos, Metodología y Taxonomía -->
+        <!-- SECCIÓN 2: CONTENIDOS, METODOLOGÍA, DURACIÓN Y TAXONOMÍA DUAL -->
         <div class="card mb-3 shadow-sm">
             <div class="card-header">Contenidos, Metodología y Taxonomía</div>
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-4 mb-3">
-                        <label class="form-label">Contenidos Seleccionados <small class="text-muted">(Ej. 7, 8)</small></label>
+                        <label class="form-label" for="contenidos_seleccionados">Contenidos Seleccionados <small class="text-muted">(Ej. 7, 8)</small></label>
                         <input type="text" id="contenidos_seleccionados" class="form-control input-watch" value="7, 8" placeholder="Números separados por coma">
                     </div>
                     <div class="col-md-5 mb-3">
-                        <label class="form-label">Metodología</label>
-                        <select id="metodologia" class="form-select input-watch">
-                            <option value="Proyectos Comunitarios">Aprendizaje Basado en Proyectos Comunitarios</option>
-                            <option value="Indagación STEAM" selected>Aprendizaje Basado en Indagación con enfoque STEAM</option>
-                            <option value="ABP">Aprendizaje Basado en Problemas</option>
-                            <option value="Aprendizaje Servicio">Aprendizaje Servicio</option>
-                            <option value="Aprendizaje Cooperativo">Aprendizaje Cooperativo</option>
-                            <option value="Aprendizaje Situado">Aprendizaje Situado</option>
-                            <option value="Estudio de Casos">Estudio de Casos</option>
-                            <option value="Aprendizaje Basado en el Juego">Aprendizaje Basado en el Juego</option>
-                            <option value="Talleres Críticos y Centros de Interés">Talleres Críticos y Centros de Interés</option>
-                            <option value="Unidades Didácticas Integradoras">Unidades Didácticas Integradoras</option>
-                            <option value="Otra">Otra</option>
-                        </select>
+                        <label class="form-label" for="metodologia">Metodología</label>
+                        <select id="metodologia" class="form-select input-watch"><!-- Inyectado en renderMetodologias() --></select>
                     </div>
                     <div class="col-md-3 mb-3">
-                        <label class="form-label">Semanas</label>
+                        <label class="form-label" for="semanas">Semanas</label>
                         <input type="number" id="semanas" class="form-control input-watch" value="4" min="1" step="1">
                     </div>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6 mb-2">
-                        <label class="form-label">Taxonomía — Lente Primaria</label>
-                        <select id="taxonomia_primaria" class="form-select input-watch">
-                            <option value="automatica" selected>Automática</option>
-                            <option value="Bloom Revisada">Bloom Revisada</option>
-                            <option value="Bloom Digital">Bloom Digital</option>
-                            <option value="SOLO">SOLO</option>
-                            <option value="Tobón">Tobón</option>
-                            <option value="Marzano">Marzano</option>
-                            <option value="Fink">Fink</option>
-                            <option value="Webb DoK">Webb DoK</option>
-                            <option value="Simpson">Simpson</option>
-                            <option value="omitir">Omitir</option>
-                        </select>
+                        <label class="form-label" for="taxonomia_primaria">Taxonomía — Lente Primaria</label>
+                        <select id="taxonomia_primaria" class="form-select input-watch"><!-- Inyectado en renderTaxonomias() --></select>
                     </div>
                     <div class="col-md-6 mb-2">
-                        <label class="form-label">Taxonomía — Lente Secundaria</label>
-                        <select id="taxonomia_secundaria" class="form-select input-watch">
-                            <option value="automatica">Automática</option>
-                            <option value="Bloom Revisada">Bloom Revisada</option>
-                            <option value="Bloom Digital">Bloom Digital</option>
-                            <option value="SOLO">SOLO</option>
-                            <option value="Tobón">Tobón</option>
-                            <option value="Marzano">Marzano</option>
-                            <option value="Fink">Fink</option>
-                            <option value="Webb DoK">Webb DoK</option>
-                            <option value="Simpson">Simpson</option>
-                            <option value="omitir" selected>Omitir</option>
-                        </select>
+                        <label class="form-label" for="taxonomia_secundaria">Taxonomía — Lente Secundaria</label>
+                        <select id="taxonomia_secundaria" class="form-select input-watch"><!-- Inyectado en renderTaxonomias() --></select>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Ejes y ODS -->
+        <!-- SECCIÓN 3: EJES ARTICULADORES Y ODS -->
         <div class="card mb-3 shadow-sm">
             <div class="card-header">Ejes Articuladores y ODS</div>
             <div class="card-body">
                 <div class="mb-4">
                     <label class="form-label">Ejes Articuladores</label>
                     <div class="checkbox-grid" id="ejes_container">
-                        <!-- Ejes Articuladores checkboxes injected via JS -->
+                        <!-- Inyectado en renderEjes() -->
                     </div>
                 </div>
 
                 <div>
                     <label class="form-label">Objetivos de Desarrollo Sostenible (ODS)</label>
                     <div class="ods-grid" id="ods_container">
-                        <!-- ODS checkboxes injected via JS -->
+                        <!-- Inyectado en renderOds() -->
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Codiseño, BAP y Evaluación -->
+        <!-- SECCIÓN 4: CODISEÑO, BAP Y MATRIZ DE EVALUACIÓN -->
         <div class="card mb-3 shadow-sm">
             <div class="card-header">Codiseño, BAP y Evaluación</div>
             <div class="card-body">
                 <div class="row">
+                    <!-- Subsección Codiseño -->
                     <div class="col-md-6 mb-3">
                         <div class="form-check mb-2">
                             <input class="form-check-input input-watch" type="checkbox" id="codiseno_tiene" checked>
                             <label class="form-check-label fw-bold" for="codiseno_tiene">Incluir Codiseño</label>
                         </div>
                         <div id="div_codiseno_desc">
-                            <label class="form-label">Descripción del Codiseño</label>
+                            <label class="form-label" for="codiseno_descripcion">Descripción del Codiseño</label>
                             <textarea id="codiseno_descripcion" class="form-control input-watch" rows="3">Recuperación de saberes mayas.</textarea>
                         </div>
                     </div>
 
+                    <!-- Subsección Barreras para el Aprendizaje y la Participación (BAP) -->
                     <div class="col-md-6 mb-3">
                         <div class="form-check mb-2">
                             <input class="form-check-input input-watch" type="checkbox" id="bap_tiene">
@@ -233,34 +182,27 @@
                         <div id="div_bap_details" style="display: none;">
                             <div class="row">
                                 <div class="col-md-6 mb-2">
-                                    <label class="form-label">Tipo de BAP</label>
-                                    <select id="bap_tipo" class="form-select input-watch">
-                                        <option value="">Seleccione...</option>
-                                        <option value="Actitudinal">Actitudinal</option>
-                                        <option value="Pedagógica">Pedagógica</option>
-                                        <option value="Organizativa">Organizativa</option>
-                                        <option value="Contextual">Contextual</option>
-                                        <option value="Física">Física</option>
-                                        <option value="Comunicativa">Comunicativa</option>
-                                    </select>
+                                    <label class="form-label" for="bap_tipo">Tipo de BAP</label>
+                                    <select id="bap_tipo" class="form-select input-watch"><!-- Inyectado en renderBapTipos() --></select>
                                 </div>
                                 <div class="col-md-6 mb-2">
-                                    <label class="form-label">Alumno(s)</label>
+                                    <label class="form-label" for="bap_alumno">Alumno(s)</label>
                                     <input type="text" id="bap_alumno" class="form-control input-watch">
                                 </div>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label">Descripción</label>
+                                <label class="form-label" for="bap_descripcion">Descripción</label>
                                 <textarea id="bap_descripcion" class="form-control input-watch" rows="2"></textarea>
                             </div>
                             <div>
-                                <label class="form-label">Apoyo Institucional</label>
+                                <label class="form-label" for="bap_apoyo">Apoyo Institucional</label>
                                 <input type="text" id="bap_apoyo" class="form-control input-watch">
                             </div>
                         </div>
                     </div>
                 </div>
 
+                <!-- Subsección Matriz de Instrumentos de Evaluación -->
                 <div class="border-top pt-3">
                     <label class="form-label mb-2 fw-bold">Instrumentos de Evaluación</label>
                     <div class="table-responsive">
@@ -274,7 +216,7 @@
                                 </tr>
                             </thead>
                             <tbody id="evaluacion_tbody">
-                                <!-- Checkboxes inyectados vía JS -->
+                                <!-- Inyectado en renderEvaluacion() -->
                             </tbody>
                         </table>
                     </div>
@@ -282,38 +224,38 @@
             </div>
         </div>
 
-        <!-- Escuela y Proyecto -->
+        <!-- SECCIÓN 5: DATOS DE LA ESCUELA Y PROYECTO CENTRAL -->
         <div class="card mb-3 shadow-sm">
             <div class="card-header">Escuela y Proyecto</div>
             <div class="card-body">
                 <h6 class="border-bottom pb-1">Datos de Escuela</h6>
                 <div class="row mb-3">
-                    <div class="col-md-5 mb-2"><label class="form-label">Nombre</label><input type="text" id="esc_nombre" class="form-control input-watch" value="Escuela Secundaria Roosevelt Ercé Barrón Pech"></div>
-                    <div class="col-md-2 mb-2"><label class="form-label">CCT</label><input type="text" id="esc_cct" class="form-control input-watch" value="31DES2016Y"></div>
-                    <div class="col-md-2 mb-2"><label class="form-label">Municipio</label><input type="text" id="esc_municipio" class="form-control input-watch" value="Umán"></div>
-                    <div class="col-md-2 mb-2"><label class="form-label">Estado</label><input type="text" id="esc_estado" class="form-control input-watch" value="Yucatán"></div>
-                    <div class="col-md-1 mb-2"><label class="form-label">Alumnos</label><input type="number" id="esc_alumnos" class="form-control input-watch" value="36" min="1"></div>
-                    <div class="col-md-12"><label class="form-label">Contexto Comunitario</label><textarea id="esc_contexto" class="form-control input-watch" rows="2">Comunidad semiurbana con acceso a dispositivos en casa pero sin conexión estable. Alumnado con interés en tecnología aplicada a la vida cotidiana. La escuela cuenta con computadoras y acceso a internet.</textarea></div>
+                    <div class="col-md-5 mb-2"><label class="form-label" for="esc_nombre">Nombre</label><input type="text" id="esc_nombre" class="form-control input-watch" value="Escuela Secundaria Roosevelt Ercé Barrón Pech"></div>
+                    <div class="col-md-2 mb-2"><label class="form-label" for="esc_cct">CCT</label><input type="text" id="esc_cct" class="form-control input-watch" value="31DES2016Y"></div>
+                    <div class="col-md-2 mb-2"><label class="form-label" for="esc_municipio">Municipio</label><input type="text" id="esc_municipio" class="form-control input-watch" value="Umán"></div>
+                    <div class="col-md-2 mb-2"><label class="form-label" for="esc_estado">Estado</label><input type="text" id="esc_estado" class="form-control input-watch" value="Yucatán"></div>
+                    <div class="col-md-1 mb-2"><label class="form-label" for="esc_alumnos">Alumnos</label><input type="number" id="esc_alumnos" class="form-control input-watch" value="36" min="1"></div>
+                    <div class="col-md-12"><label class="form-label" for="esc_contexto">Contexto Comunitario</label><textarea id="esc_contexto" class="form-control input-watch" rows="2">Comunidad semiurbana con acceso a dispositivos en casa pero sin conexión estable. Alumnado con interés en tecnología aplicada a la vida cotidiana. La escuela cuenta con computadoras y acceso a internet.</textarea></div>
                 </div>
 
                 <h6 class="border-bottom pb-1">Proyecto Central</h6>
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Nombre del Proyecto <small class="text-muted">(Opcional, máx. 45 caracteres; 3–6 palabras)</small></label>
+                        <label class="form-label" for="proy_nombre">Nombre del Proyecto <small class="text-muted">(Opcional, máx. 45 caracteres; 3–6 palabras)</small></label>
                         <input type="text" id="proy_nombre" class="form-control input-watch" maxlength="45" value="Calendario Maya Astronómico" placeholder="Ej. Calendario Maya Astronómico">
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Producto Esperado</label>
+                        <label class="form-label" for="proy_producto">Producto Esperado</label>
                         <input type="text" id="proy_producto" class="form-control input-watch" value="Calendario astronómico.">
                     </div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Idea Central</label>
+                    <label class="form-label" for="proy_idea">Idea Central</label>
                     <textarea id="proy_idea" class="form-control input-watch" rows="2">Sistema de Calendario maya astronómico, con materiales reciclados. Recuperación de saberes mayas.</textarea>
                 </div>
 
                 <div>
-                    <label class="form-label">Información Adicional (Opcional)</label>
+                    <label class="form-label" for="info_adicional">Información Adicional (Opcional)</label>
                     <textarea id="info_adicional" class="form-control input-watch" rows="2" placeholder="Si elegiste metodología 'Otra', escribe aquí: nombre, fases y fuente."></textarea>
                 </div>
             </div>
@@ -322,7 +264,9 @@
     </form>
 </div>
 
-<!-- Panel Desplegable (Offcanvas) para Vista Previa JSON -->
+<!-- ==========================================================================
+     PANEL DESPLEGABLE (OFFCANVAS) PARA VISTA PREVIA EN TIEMPO REAL DEL JSON
+     ========================================================================== -->
 <div class="offcanvas offcanvas-end offcanvas-json" tabindex="-1" id="jsonOffcanvas" aria-labelledby="jsonOffcanvasLabel">
     <div class="offcanvas-header border-bottom">
         <h5 class="offcanvas-title" id="jsonOffcanvasLabel">Vista Previa JSON</h5>
@@ -337,9 +281,129 @@
     </div>
 </div>
 
-<!-- Bootstrap 5 JS Bundle -->
+<!-- Bootstrap 5 JS Bundle (Requerido para el funcionamiento del Offcanvas) -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+    /* ==========================================================================
+       1. CATÁLOGOS CENTRALIZADOS (ÚNICA FUENTE DE VERDAD — NEM FASE 6)
+       ========================================================================== */
+
+    /** Grados escolares disponibles en Educación Secundaria (Fase 6). */
+    const gradosList = ["1er grado", "2do grado", "3er grado"];
+
+    /**
+     * Catálogo maestro de Campos Formativos y sus Disciplinas asociadas.
+     * Sirve tanto para renderizar los checkboxes de Campo Formativo y los <optgroup>
+     * de Disciplina, como para derivar automáticamente `mapaDisciplinaCampo`.
+     * Garantiza que Tecnología pertenezca exclusivamente a "De lo Humano y lo Comunitario".
+     */
+    const disciplinasPorCampo = {
+        "Lenguajes": [
+            "Español",
+            "Inglés",
+            "Artes",
+            "Lengua Indígena como Lengua Materna",
+            "Lengua Indígena como Segunda Lengua"
+        ],
+        "Saberes y Pensamiento Científico": [
+            "Matemáticas",
+            "Biología",
+            "Física",
+            "Química"
+        ],
+        "Ética, Naturaleza y Sociedades": [
+            "Geografía",
+            "Historia",
+            "Formación Cívica y Ética"
+        ],
+        "De lo Humano y lo Comunitario": [
+            "Tecnología",
+            "Educación Socioemocional / Tutoría",
+            "Educación Física"
+        ]
+    };
+
+    /**
+     * Mapa derivado automáticamente (Disciplina -> Campo Formativo) a partir de `disciplinasPorCampo`.
+     */
+    const mapaDisciplinaCampo = Object.entries(disciplinasPorCampo).reduce((acc, [campo, disciplinas]) => {
+        disciplinas.forEach(d => { acc[d] = campo; });
+        return acc;
+    }, {});
+
+    /**
+     * Disciplinas que solo se imparten en un grado específico en Secundaria (Fase 6).
+     * Se usa para auto-seleccionar y bloquear el grado correspondiente.
+     */
+    const mapaDisciplinaGrado = {
+        "Geografía": "1er grado",
+        "Biología": "1er grado",
+        "Física": "2do grado",
+        "Química": "3er grado"
+    };
+
+    /** Énfasis tecnológicos disponibles (activos únicamente cuando Disciplina = Tecnología). */
+    const enfasisTecnologiaList = [
+        "Informática",
+        "Ofimática",
+        "Circuitos eléctricos",
+        "Robótica",
+        "Tecnología y sociedad",
+        "Otro"
+    ];
+
+    /**
+     * Catálogo maestro de Metodologías didácticas.
+     * Cada entrada define el valor del JSON (`value`), la etiqueta visible (`label`)
+     * y su sigla corta (`sigla`) para el nombre del archivo descargado.
+     */
+    const metodologiasList = [
+        { value: "Proyectos Comunitarios",                label: "Aprendizaje Basado en Proyectos Comunitarios",           sigla: "ABPC"  },
+        { value: "Indagación STEAM",                      label: "Aprendizaje Basado en Indagación con enfoque STEAM",     sigla: "STEAM" },
+        { value: "ABP",                                   label: "Aprendizaje Basado en Problemas",                        sigla: "ABP"   },
+        { value: "Aprendizaje Servicio",                  label: "Aprendizaje Servicio",                                   sigla: "AS"    },
+        { value: "Aprendizaje Cooperativo",               label: "Aprendizaje Cooperativo",                                sigla: "AC"    },
+        { value: "Aprendizaje Situado",                   label: "Aprendizaje Situado",                                    sigla: "ASit"  },
+        { value: "Estudio de Casos",                      label: "Estudio de Casos",                                       sigla: "EC"    },
+        { value: "Aprendizaje Basado en el Juego",        label: "Aprendizaje Basado en el Juego",                         sigla: "ABJ"   },
+        { value: "Talleres Críticos y Centros de Interés",label: "Talleres Críticos y Centros de Interés",                 sigla: "TCCI"  },
+        { value: "Unidades Didácticas Integradoras",      label: "Unidades Didácticas Integradoras",                       sigla: "UDI"   },
+        { value: "Otra",                                  label: "Otra",                                                   sigla: "Otra"  }
+    ];
+
+    /** Mapa derivado automáticamente (Metodología -> Sigla) a partir de `metodologiasList`. */
+    const abreviaturasMetodologia = metodologiasList.reduce((acc, m) => {
+        acc[m.value] = m.sigla;
+        return acc;
+    }, {});
+
+    /**
+     * Catálogo de Taxonomías cognitivas/pedagógicas para las lentes primaria y secundaria.
+     */
+    const taxonomiasList = [
+        { value: "automatica",     label: "Automática"     },
+        { value: "Bloom Revisada", label: "Bloom Revisada" },
+        { value: "Bloom Digital",  label: "Bloom Digital"  },
+        { value: "SOLO",           label: "SOLO"           },
+        { value: "Tobón",          label: "Tobón"          },
+        { value: "Marzano",        label: "Marzano"        },
+        { value: "Fink",           label: "Fink"           },
+        { value: "Webb DoK",       label: "Webb DoK"       },
+        { value: "Simpson",        label: "Simpson"        },
+        { value: "omitir",         label: "Omitir"         }
+    ];
+
+    /** Catálogo de tipos de Barreras para el Aprendizaje y la Participación (BAP). */
+    const bapTiposList = [
+        "Actitudinal",
+        "Pedagógica",
+        "Organizativa",
+        "Contextual",
+        "Física",
+        "Comunicativa"
+    ];
+
+    /** Catálogo de los 7 Ejes Articuladores de la NEM indexados numéricamente (1-7). */
     const ejesData = {
         1: "Inclusión",
         2: "Pensamiento Crítico",
@@ -350,58 +414,7 @@
         7: "Artes y Experiencias Estéticas"
     };
 
-    const odsData = {
-        1: "Fin de la pobreza", 
-        2: "Hambre cero", 
-        3: "Salud y bienestar", 
-        4: "Educación de calidad", 
-        5: "Igualdad de género",
-        6: "Agua limpia y saneamiento", 
-        7: "Energía asequible y no contaminante", 
-        8: "Trabajo decente y crecimiento económico", 
-        9: "Industria, innovación e infraestructura", 
-        10: "Reducción de desigualdades",
-        11: "Ciudades y comunidades sostenibles", 
-        12: "Producción y consumo responsables", 
-        13: "Acción por el clima", 
-        14: "Vida submarina",
-        15: "Vida de ecosistemas terrestres", 
-        16: "Paz, justicia e instituciones sólidas", 
-        17: "Alianzas para lograr los objetivos"
-    };
-
-    const instrumentosList = [
-        "Lista de cotejo", "Escala de apreciación", "Rúbrica analítica", 
-        "Guía de observación", "Registro anecdótico", "Diario de clases", 
-        "Cuaderno de clase", "Mapa conceptual", "Monografía", "Portafolio", "Examen"
-    ];
-
-    const mapaDisciplinaCampo = {
-        "Español": "Lenguajes",
-        "Inglés": "Lenguajes",
-        "Artes": "Lenguajes",
-        "Lengua Indígena como Lengua Materna": "Lenguajes",
-        "Lengua Indígena como Segunda Lengua": "Lenguajes",
-        "Matemáticas": "Saberes y Pensamiento Científico",
-        "Biología": "Saberes y Pensamiento Científico",
-        "Física": "Saberes y Pensamiento Científico",
-        "Química": "Saberes y Pensamiento Científico",
-        "Geografía": "Ética, Naturaleza y Sociedades",
-        "Historia": "Ética, Naturaleza y Sociedades",
-        "Formación Cívica y Ética": "Ética, Naturaleza y Sociedades",
-        "Tecnología": "De lo Humano y lo Comunitario",
-        "Educación Socioemocional / Tutoría": "De lo Humano y lo Comunitario",
-        "Educación Física": "De lo Humano y lo Comunitario"
-    };
-
-    // Disciplinas exclusivas de un solo grado en Fase 6
-    const mapaDisciplinaGrado = {
-        "Geografía": "1er grado",
-        "Biología": "1er grado",
-        "Física": "2do grado",
-        "Química": "3er grado"
-    };
-
+    /** Diccionario de retrocompatibilidad para importar ejes guardados como texto en versiones previas. */
     const mapaEjesTextoANumero = {
         "Inclusión": 1,
         "Pensamiento Crítico": 2,
@@ -412,60 +425,178 @@
         "Artes y Experiencias Estéticas": 7
     };
 
-    const abreviaturasMetodologia = {
-        "Proyectos Comunitarios": "ABPC",
-        "Indagación STEAM": "STEAM",
-        "ABP": "ABP",
-        "Aprendizaje Servicio": "AS",
-        "Aprendizaje Cooperativo": "AC",
-        "Aprendizaje Situado": "ASit",
-        "Estudio de Casos": "EC",
-        "Aprendizaje Basado en el Juego": "ABJ",
-        "Talleres Críticos y Centros de Interés": "TCCI",
-        "Unidades Didácticas Integradoras": "UDI",
-        "Otra": "Otra"
+    /** Catálogo de los 17 Objetivos de Desarrollo Sostenible (Agenda 2030 - ONU). */
+    const odsData = {
+        1: "Fin de la pobreza",
+        2: "Hambre cero",
+        3: "Salud y bienestar",
+        4: "Educación de calidad",
+        5: "Igualdad de género",
+        6: "Agua limpia y saneamiento",
+        7: "Energía asequible y no contaminante",
+        8: "Trabajo decente y crecimiento económico",
+        9: "Industria, innovación e infraestructura",
+        10: "Reducción de desigualdades",
+        11: "Ciudades y comunidades sostenibles",
+        12: "Producción y consumo responsables",
+        13: "Acción por el clima",
+        14: "Vida submarina",
+        15: "Vida de ecosistemas terrestres",
+        16: "Paz, justicia e instituciones sólidas",
+        17: "Alianzas para lograr los objetivos"
     };
 
-    function initUI() {
-        // Generar Checkboxes Ejes Articuladores
-        const ejesContainer = document.getElementById('ejes_container');
-        const defaultEjes = [2, 7];
-        for (let i = 1; i <= 7; i++) {
-            const checked = defaultEjes.includes(i) ? 'checked' : '';
-            ejesContainer.innerHTML += `
+    /** Lista oficial de instrumentos de evaluación formativa permitidos. */
+    const instrumentosList = [
+        "Lista de cotejo", "Escala de apreciación", "Rúbrica analítica",
+        "Guía de observación", "Registro anecdótico", "Diario de clases",
+        "Cuaderno de clase", "Mapa conceptual", "Monografía", "Portafolio", "Examen"
+    ];
+
+    /* ==========================================================================
+       2. FUNCIONES DE INYECCIÓN DINÁMICA AL DOM (RENDERS MODULARES)
+       ========================================================================== */
+
+    /**
+     * Inyecta las opciones de grados escolares en `#grado`.
+     * @param {string} [defaultVal="3er grado"] - Grado seleccionado por defecto.
+     */
+    function renderGrados(defaultVal = "3er grado") {
+        const select = document.getElementById('grado');
+        select.innerHTML = gradosList.map(g =>
+            `<option value="${g}" ${g === defaultVal ? 'selected' : ''}>${g}</option>`
+        ).join('');
+    }
+
+    /**
+     * Inyecta las disciplinas agrupadas en `<optgroup>` por Campo Formativo en `#disciplina`.
+     * @param {string} [defaultVal="Tecnología"] - Disciplina seleccionada por defecto.
+     */
+    function renderDisciplinas(defaultVal = "Tecnología") {
+        const select = document.getElementById('disciplina');
+        let html = `<option value="" disabled hidden>Seleccione disciplina...</option>`;
+        Object.entries(disciplinasPorCampo).forEach(([campo, disciplinas]) => {
+            html += `<optgroup label="${campo}">`;
+            disciplinas.forEach(disc => {
+                html += `<option value="${disc}" ${disc === defaultVal ? 'selected' : ''}>${disc}</option>`;
+            });
+            html += `</optgroup>`;
+        });
+        select.innerHTML = html;
+    }
+
+    /**
+     * Inyecta los énfasis tecnológicos en `#enfasis_tecnologia`.
+     * @param {string} [defaultVal="Informática"] - Énfasis seleccionado por defecto.
+     */
+    function renderEnfasis(defaultVal = "Informática") {
+        const select = document.getElementById('enfasis_tecnologia');
+        let html = `<option value="" disabled hidden>Seleccione énfasis...</option>`;
+        html += enfasisTecnologiaList.map(e =>
+            `<option value="${e}" ${e === defaultVal ? 'selected' : ''}>${e}</option>`
+        ).join('');
+        select.innerHTML = html;
+    }
+
+    /**
+     * Inyecta los checkboxes de Campos Formativos en `#campo_formativo_container`.
+     */
+    function renderCamposFormativos() {
+        const container = document.getElementById('campo_formativo_container');
+        container.innerHTML = Object.keys(disciplinasPorCampo).map((campo, idx) => `
+            <div class="form-check">
+                <input class="form-check-input input-watch chk-campo" type="checkbox" value="${campo}" id="cf${idx + 1}">
+                <label class="form-check-label" for="cf${idx + 1}">${campo}</label>
+            </div>
+        `).join('');
+    }
+
+    /**
+     * Inyecta las metodologías didácticas en `#metodologia`.
+     * @param {string} [defaultVal="Indagación STEAM"] - Metodología seleccionada por defecto.
+     */
+    function renderMetodologias(defaultVal = "Indagación STEAM") {
+        const select = document.getElementById('metodologia');
+        select.innerHTML = metodologiasList.map(m =>
+            `<option value="${m.value}" ${m.value === defaultVal ? 'selected' : ''}>${m.label}</option>`
+        ).join('');
+    }
+
+    /**
+     * Inyecta las opciones de taxonomía tanto en `#taxonomia_primaria` como en `#taxonomia_secundaria`.
+     * @param {string} [defaultPrim="automatica"] - Valor inicial de la lente primaria.
+     * @param {string} [defaultSec="omitir"] - Valor inicial de la lente secundaria.
+     */
+    function renderTaxonomias(defaultPrim = "automatica", defaultSec = "omitir") {
+        const buildOptions = (selectedVal) => taxonomiasList.map(t =>
+            `<option value="${t.value}" ${t.value === selectedVal ? 'selected' : ''}>${t.label}</option>`
+        ).join('');
+
+        document.getElementById('taxonomia_primaria').innerHTML = buildOptions(defaultPrim);
+        document.getElementById('taxonomia_secundaria').innerHTML = buildOptions(defaultSec);
+    }
+
+    /**
+     * Inyecta los tipos de BAP en `#bap_tipo` con una opción vacía inicial.
+     */
+    function renderBapTipos() {
+        const select = document.getElementById('bap_tipo');
+        let html = `<option value="">Seleccione...</option>`;
+        html += bapTiposList.map(b => `<option value="${b}">${b}</option>`).join('');
+        select.innerHTML = html;
+    }
+
+    /**
+     * Inyecta los 7 checkboxes de Ejes Articuladores en `#ejes_container`.
+     * @param {number[]} [defaultEjes=[2, 7]] - IDs marcados por defecto.
+     */
+    function renderEjes(defaultEjes = [2, 7]) {
+        const container = document.getElementById('ejes_container');
+        container.innerHTML = Object.entries(ejesData).map(([id, nombre]) => {
+            const numId = parseInt(id, 10);
+            const checked = defaultEjes.includes(numId) ? 'checked' : '';
+            return `
                 <div class="form-check">
-                    <input class="form-check-input input-watch chk-ejes" type="checkbox" value="${i}" id="eje${i}" ${checked}>
-                    <label class="form-check-label" for="eje${i}">
-                        <span class="badge bg-secondary me-1">${i}</span>${ejesData[i]}
+                    <input class="form-check-input input-watch chk-ejes" type="checkbox" value="${numId}" id="eje${numId}" ${checked}>
+                    <label class="form-check-label" for="eje${numId}">
+                        <span class="badge bg-secondary me-1">${numId}</span>${nombre}
                     </label>
                 </div>
             `;
-        }
+        }).join('');
+    }
 
-        // Generar Checkboxes ODS
-        const odsContainer = document.getElementById('ods_container');
-        const defaultOds = [4, 9, 12];
-        for (let i = 1; i <= 17; i++) {
-            const checked = defaultOds.includes(i) ? 'checked' : '';
-            odsContainer.innerHTML += `
+    /**
+     * Inyecta los 17 checkboxes de ODS en `#ods_container`.
+     * @param {number[]} [defaultOds=[4, 9, 12]] - IDs marcados por defecto.
+     */
+    function renderOds(defaultOds = [4, 9, 12]) {
+        const container = document.getElementById('ods_container');
+        container.innerHTML = Object.entries(odsData).map(([id, nombre]) => {
+            const numId = parseInt(id, 10);
+            const checked = defaultOds.includes(numId) ? 'checked' : '';
+            return `
                 <div class="form-check">
-                    <input class="form-check-input input-watch chk-ods" type="checkbox" value="${i}" id="ods${i}" ${checked}>
-                    <label class="form-check-label" for="ods${i}">
-                        <span class="badge bg-secondary me-1">${i}</span>${odsData[i]}
+                    <input class="form-check-input input-watch chk-ods" type="checkbox" value="${numId}" id="ods${numId}" ${checked}>
+                    <label class="form-check-label" for="ods${numId}">
+                        <span class="badge bg-secondary me-1">${numId}</span>${nombre}
                     </label>
                 </div>
             `;
-        }
+        }).join('');
+    }
 
-        // Generar Tabla de Evaluación
+    /**
+     * Inyecta la tabla de matriz de Instrumentos de Evaluación en `#evaluacion_tbody`.
+     */
+    function renderEvaluacion() {
         const evalTbody = document.getElementById('evaluacion_tbody');
-        let evalHtml = '';
-        instrumentosList.forEach((inst, idx) => {
+        evalTbody.innerHTML = instrumentosList.map((inst, idx) => {
             const autoChecked = (inst === "Lista de cotejo") ? 'checked' : '';
             const coeChecked = (inst === "Escala de apreciación" || inst === "Guía de observación") ? 'checked' : '';
             const heteroChecked = (inst === "Rúbrica analítica" || inst === "Registro anecdótico" || inst === "Portafolio") ? 'checked' : '';
-            
-            evalHtml += `
+
+            return `
                 <tr>
                     <td class="text-start">${inst}</td>
                     <td><input class="form-check-input input-watch chk-auto" type="checkbox" value="${inst}" id="auto_${idx}" ${autoChecked}></td>
@@ -473,10 +604,31 @@
                     <td><input class="form-check-input input-watch chk-hetero" type="checkbox" value="${inst}" id="hetero_${idx}" ${heteroChecked}></td>
                 </tr>
             `;
-        });
-        evalTbody.innerHTML = evalHtml;
+        }).join('');
+    }
 
-        // Listeners específicos
+    /* ==========================================================================
+       3. INICIALIZACIÓN DE LA INTERFAZ Y EVENT LISTENERS
+       ========================================================================== */
+
+    /**
+     * Orquesta el renderizado de todos los controles dinámicos, registra los
+     * listeners de eventos y ejecuta las sincronizaciones iniciales.
+     */
+    function initUI() {
+        // 3.1 Renderizado modular de todos los catálogos
+        renderGrados("3er grado");
+        renderDisciplinas("Tecnología");
+        renderEnfasis("Informática");
+        renderCamposFormativos();
+        renderMetodologias("Indagación STEAM");
+        renderTaxonomias("automatica", "omitir");
+        renderBapTipos();
+        renderEjes([2, 7]);
+        renderOds([4, 9, 12]);
+        renderEvaluacion();
+
+        // 3.2 Listeners de lógica de negocio (dependencias entre campos)
         document.getElementById('disciplina').addEventListener('change', () => {
             syncCampoFormativo();
             syncGradoPorDisciplina();
@@ -503,24 +655,33 @@
         document.getElementById('bap_tiene').addEventListener('change', toggleBap);
         document.getElementById('importFile').addEventListener('change', handleImport);
 
-        // Actualizar JSON al cambiar cualquier input
+        // 3.3 Listener global para regenerar el JSON ante cualquier cambio en los controles
         document.querySelectorAll('.input-watch').forEach(el => {
             el.addEventListener('input', generateJSON);
             el.addEventListener('change', generateJSON);
         });
 
-        // Configuración inicial
+        // 3.4 Estado inicial de visibilidad, bloqueos y primera generación de JSON
         syncCampoFormativo();
         syncGradoPorDisciplina();
         syncTaxonomias('primaria');
         toggleEnfasis();
         toggleCodiseno();
         toggleBap();
-        
+
         generateJSON();
     }
 
-    // Controla asignación automática y bloqueo de selección múltiple (solo permitido en UDI)
+    /* ==========================================================================
+       4. REGLAS DE NEGOCIO Y SINCRONIZACIÓN DE CONTROLES
+       ========================================================================== */
+
+    /**
+     * Sincroniza los checkboxes de Campo Formativo según la disciplina y metodología.
+     * - Si la metodología es "Unidades Didácticas Integradoras" (UDI), habilita selección múltiple.
+     * - Para cualquier otra metodología, selecciona y bloquea únicamente el campo de la disciplina.
+     * @param {boolean} [preservarSeleccionUdi=false] - Si es true, mantiene marcados los campos importados en UDI.
+     */
     function syncCampoFormativo(preservarSeleccionUdi = false) {
         const disc = document.getElementById('disciplina').value;
         const metodologia = document.getElementById('metodologia').value;
@@ -540,7 +701,10 @@
         });
     }
 
-    // Asigna y bloquea el grado exclusivo cuando la disciplina corresponde a un solo grado
+    /**
+     * Verifica si la disciplina elegida es exclusiva de un grado (Geografía, Biología, Física, Química).
+     * Si lo es, selecciona dicho grado y deshabilita las demás opciones; en caso contrario, habilita los 3 grados.
+     */
     function syncGradoPorDisciplina() {
         const disc = document.getElementById('disciplina').value;
         const selectGrado = document.getElementById('grado');
@@ -558,7 +722,11 @@
         }
     }
 
-    // Exclusión mutua entre lente primaria y lente secundaria
+    /**
+     * Garantiza exclusión mutua entre Taxonomía Primaria y Secundaria.
+     * Impide seleccionar la misma taxonomía en ambos selectores (excepto la opción "omitir").
+     * @param {'primaria'|'secundaria'} origen - Indica cuál selector disparó el cambio.
+     */
     function syncTaxonomias(origen) {
         const selPrim = document.getElementById('taxonomia_primaria');
         const selSec = document.getElementById('taxonomia_secundaria');
@@ -580,11 +748,15 @@
         });
     }
 
+    /**
+     * Muestra y habilita el selector de Énfasis Tecnológico solo cuando la disciplina es "Tecnología".
+     * En otras disciplinas lo oculta, deshabilita y limpia su valor.
+     */
     function toggleEnfasis() {
         const disc = document.getElementById('disciplina').value;
         const divEnfasis = document.getElementById('div_enfasis');
         const selectEnfasis = document.getElementById('enfasis_tecnologia');
-        
+
         if (disc === 'Tecnología') {
             divEnfasis.style.display = 'block';
             selectEnfasis.disabled = false;
@@ -596,21 +768,38 @@
         }
     }
 
+    /** Muestra u oculta el campo de descripción del Codiseño según el estado del checkbox. */
     function toggleCodiseno() {
         const tiene = document.getElementById('codiseno_tiene').checked;
         document.getElementById('div_codiseno_desc').style.display = tiene ? 'block' : 'none';
     }
 
+    /** Muestra u oculta el bloque de detalles de BAP según el estado del checkbox. */
     function toggleBap() {
         const tiene = document.getElementById('bap_tiene').checked;
         document.getElementById('div_bap_details').style.display = tiene ? 'block' : 'none';
     }
 
+    /* ==========================================================================
+       5. UTILIDADES (HELPERS)
+       ========================================================================== */
+
+    /**
+     * Recolecta los valores de todos los checkboxes marcados que coincidan con un selector CSS.
+     * @param {string} selector - Selector CSS de los checkboxes (ej. '.chk-ods').
+     * @param {boolean} [isNumeric=false] - Si es true, convierte cada valor a entero.
+     * @returns {Array<string|number>} Arreglo con los valores seleccionados.
+     */
     function getCheckedValues(selector, isNumeric = false) {
         const nodes = document.querySelectorAll(selector + ':checked');
         return Array.from(nodes).map(n => isNumeric ? parseInt(n.value, 10) : n.value);
     }
 
+    /**
+     * Muestra una alerta flotante temporal en la esquina superior derecha.
+     * @param {string} message - Texto a mostrar al usuario.
+     * @param {'success'|'warning'|'danger'|'info'} [type='success'] - Estilo Bootstrap de la alerta.
+     */
     function showNotification(message, type = 'success') {
         const box = document.getElementById('notificationBox');
         const msgSpan = document.getElementById('notificationMessage');
@@ -620,6 +809,12 @@
         setTimeout(() => box.style.display = 'none', 3500);
     }
 
+    /**
+     * Normaliza una cadena para usarla de forma segura en nombres de archivo.
+     * Elimina acentos, diéresis, espacios y caracteres especiales.
+     * @param {string} texto - Texto original.
+     * @returns {string} Cadena alfanumérica limpia.
+     */
     function limpiarTextoArchivo(texto) {
         if (!texto) return "SinDisciplina";
         return texto
@@ -628,6 +823,14 @@
             .replace(/[^a-zA-Z0-9]/g, "");
     }
 
+    /* ==========================================================================
+       6. GENERACIÓN DEL PAYLOAD JSON
+       ========================================================================== */
+
+    /**
+     * Construye el objeto `nem_input` leyendo todos los controles del formulario,
+     * valida reglas básicas (como mínimo 2 campos para UDI) y actualiza la vista previa.
+     */
     function generateJSON() {
         const strContenidos = document.getElementById('contenidos_seleccionados').value;
         const arrContenidos = strContenidos.split(',')
@@ -693,8 +896,17 @@
         document.getElementById('jsonOutput').textContent = JSON.stringify(finalObj, null, 2);
     }
 
+    /* ==========================================================================
+       7. EXPORTACIÓN (COPIAR AL PORTAPAPELES Y DESCARGAR ARCHIVO)
+       ========================================================================== */
+
+    /**
+     * Método de respaldo para copiar texto en entornos no seguros (como file://).
+     * Inserta el textarea dentro del Offcanvas si está abierto para evitar el bloqueo
+     * del FocusTrap de Bootstrap 5.
+     * @param {string} text - Contenido JSON a copiar.
+     */
     function fallbackCopy(text) {
-        // Inserta dentro del offcanvas activo si está abierto (evita bloqueo por FocusTrap de Bootstrap)
         const container = document.querySelector('.offcanvas.show') || document.body;
         const textArea = document.createElement("textarea");
         textArea.value = text;
@@ -716,6 +928,10 @@
         container.removeChild(textArea);
     }
 
+    /**
+     * Copia el contenido actual de `#jsonOutput` al portapapeles.
+     * Usa Clipboard API en contextos seguros y recurre a `fallbackCopy()` si falla o no está disponible.
+     */
     function copyJSON() {
         const text = document.getElementById('jsonOutput').textContent;
         if (navigator.clipboard && window.isSecureContext) {
@@ -727,9 +943,13 @@
         }
     }
 
+    /**
+     * Descarga el JSON generado como archivo `.json` con nomenclatura estandarizada:
+     * `CCT-Disciplina-GRADO-MetodologiaAbreviada-DD-MM-AAAA-HH-MM.json`
+     */
     function downloadJSON() {
         const text = document.getElementById('jsonOutput').textContent;
-        
+
         const cctLimpio = limpiarTextoArchivo(document.getElementById('esc_cct').value) || "SinCCT";
         const disciplinaLimpia = limpiarTextoArchivo(document.getElementById('disciplina').value);
         const gradoLimpio = limpiarTextoArchivo(document.getElementById('grado').value).toUpperCase();
@@ -751,10 +971,19 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        
+
         showNotification(`Descargado: ${nombreArchivo}`);
     }
 
+    /* ==========================================================================
+       8. IMPORTACIÓN DE ARCHIVOS JSON EXISTENTES
+       ========================================================================== */
+
+    /**
+     * Lee el archivo `.json` seleccionado por el usuario, valida que contenga el nodo raíz
+     * `nem_input` y delega el llenado del formulario a `populateForm()`.
+     * @param {Event} event - Evento `change` del input file `#importFile`.
+     */
     function handleImport(event) {
         const file = event.target.files[0];
         if (!file) return;
@@ -774,16 +1003,23 @@
             }
         };
         reader.readAsText(file);
-        event.target.value = '';
+        event.target.value = ''; // Permite reimportar el mismo archivo si se edita externamente
     }
 
+    /**
+     * Rellena todos los campos del formulario a partir de un objeto `nem_input` importado.
+     * Incluye retrocompatibilidad para `sesiones`, `taxonomia` como texto y `ejes_articuladores` como texto.
+     * @param {Object} data - Objeto `nem_input` extraído del archivo JSON.
+     */
     function populateForm(data) {
+        /** Asigna un valor a un input/select solo si el elemento existe y el dato está definido. */
         const safeSetVal = (id, val) => {
             if (document.getElementById(id) && val !== undefined) {
                 document.getElementById(id).value = val;
             }
         };
-        
+
+        /** Marca los checkboxes cuyo valor esté presente en `valuesArray`. */
         const setCheckboxes = (selector, valuesArray) => {
             if (!valuesArray || !Array.isArray(valuesArray)) return;
             document.querySelectorAll(selector).forEach(chk => {
@@ -796,14 +1032,14 @@
         syncGradoPorDisciplina();
         safeSetVal('metodologia', data.metodologia);
 
-        // Respeta selección múltiple solo si el JSON importado es UDI
+        // Respeta selección múltiple solo si el JSON importado corresponde a UDI
         if (data.metodologia === "Unidades Didácticas Integradoras" && Array.isArray(data.campo_formativo)) {
             setCheckboxes('.chk-campo', data.campo_formativo);
             syncCampoFormativo(true);
         } else {
             syncCampoFormativo(false);
         }
-        
+
         toggleEnfasis();
         if (data.enfasis_tecnologia) safeSetVal('enfasis_tecnologia', data.enfasis_tecnologia);
 
@@ -813,7 +1049,7 @@
 
         safeSetVal('semanas', data.semanas !== undefined ? data.semanas : (data.sesiones || 4));
 
-        // Soporta taxonomía como objeto { lente_primaria, lente_secundaria } o string previo
+        // Soporta taxonomía dual (objeto) o simple (string de versiones previas)
         if (data.taxonomia && typeof data.taxonomia === 'object') {
             safeSetVal('taxonomia_primaria', data.taxonomia.lente_primaria || 'automatica');
             safeSetVal('taxonomia_secundaria', data.taxonomia.lente_secundaria || 'omitir');
@@ -823,6 +1059,7 @@
         }
         syncTaxonomias('primaria');
 
+        // Normaliza ejes articuladores (soporta números 1-7 o nombres completos en texto)
         if (data.ejes_articuladores && Array.isArray(data.ejes_articuladores)) {
             const ejesNormalizados = data.ejes_articuladores.map(e =>
                 typeof e === 'number' ? e : (mapaEjesTextoANumero[e] || parseInt(e, 10))
@@ -873,6 +1110,9 @@
         generateJSON();
     }
 
+    /* ==========================================================================
+       9. ARRANQUE DE LA APLICACIÓN
+       ========================================================================== */
     window.onload = initUI;
 </script>
 </body>
