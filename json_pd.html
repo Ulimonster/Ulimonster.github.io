@@ -448,9 +448,17 @@
 
     /** Lista oficial de instrumentos de evaluación formativa permitidos. */
     const instrumentosList = [
-        "Lista de cotejo", "Escala de apreciación", "Rúbrica analítica",
-        "Guía de observación", "Registro anecdótico", "Diario de clases",
-        "Cuaderno de clase", "Mapa conceptual", "Monografía", "Portafolio", "Examen"
+        "Lista de cotejo", 
+        "Escala de apreciación", 
+        "Rúbrica analítica",
+        "Guía de observación", 
+        "Registro anecdótico", 
+        "Diario de clases",
+        "Cuaderno de clase", 
+        "Mapa conceptual", 
+        "Monografía", 
+        "Portafolio", 
+        "Examen"
     ];
 
     /* ==========================================================================
@@ -593,8 +601,8 @@
         const evalTbody = document.getElementById('evaluacion_tbody');
         evalTbody.innerHTML = instrumentosList.map((inst, idx) => {
             const autoChecked = (inst === "Lista de cotejo") ? 'checked' : '';
-            const coeChecked = (inst === "Escala de apreciación" || inst === "Guía de observación") ? 'checked' : '';
-            const heteroChecked = (inst === "Rúbrica analítica" || inst === "Registro anecdótico" || inst === "Portafolio") ? 'checked' : '';
+            const coeChecked = (inst === "Escala de apreciación") ? 'checked' : '';
+            const heteroChecked = (inst === "Rúbrica analítica" || inst === "Examen") ? 'checked' : '';
 
             return `
                 <tr>
